@@ -6,7 +6,7 @@
              Opacity="0"
              Focusable="True">
   <Grid x:Name="Overlay" Background="{StaticResource BackdropBrush}" MouseLeftButtonDown="BackdropClicked">
-    <Border x:Name="Panel" MaxWidth="720" Margin="16" Background="{StaticResource PanelAltBrush}" BorderBrush="{StaticResource VioletEdgeBrush}" BorderThickness="1" CornerRadius="22" Padding="28" HorizontalAlignment="Center" VerticalAlignment="Center" SnapsToDevicePixels="True" UseLayoutRounding="True" TextOptions.TextFormattingMode="Display" TextOptions.TextRenderingMode="ClearType" TextOptions.TextHintingMode="Fixed">
+    <Border x:Name="Panel" MaxWidth="720" Style="{StaticResource DialogSurface}">
       <Border.RenderTransform><TranslateTransform Y="0"/></Border.RenderTransform>
       <Grid>
         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>

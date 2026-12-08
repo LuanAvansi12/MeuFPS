@@ -34,6 +34,7 @@
     </Style>
 
     <Style x:Key="VioletIconTile" TargetType="Border">
+      <Setter Property="SnapsToDevicePixels" Value="True"/>
       <Setter Property="Width" Value="54"/>
       <Setter Property="Height" Value="50"/>
       <Setter Property="CornerRadius" Value="13"/>
@@ -50,6 +51,7 @@
     </Style>
 
     <Style x:Key="TweakCardStyle" TargetType="Border">
+      <Setter Property="SnapsToDevicePixels" Value="True"/>
       <Setter Property="Background" Value="{StaticResource AdjustmentCardBrush}"/>
       <Setter Property="BorderBrush" Value="{StaticResource VioletEdgeBrush}"/>
       <Setter Property="BorderThickness" Value="1"/>
@@ -65,9 +67,9 @@
     </Style>
 
     <Style TargetType="CheckBox"><Setter Property="FontFamily" Value="{StaticResource AppFontFamily}"/><Setter Property="Foreground" Value="{StaticResource TextBrush}"/><Setter Property="VerticalAlignment" Value="Center"/><Setter Property="Margin" Value="8"/></Style>
-    <Style x:Key="ToggleSwitch" TargetType="CheckBox"><Setter Property="FontFamily" Value="{StaticResource AppFontFamily}"/>
+    <Style x:Key="ToggleSwitch" TargetType="CheckBox"><Setter Property="FocusVisualStyle" Value="{x:Null}"/><Setter Property="FontFamily" Value="{StaticResource AppFontFamily}"/>
       <Setter Property="Foreground" Value="{StaticResource TextBrush}"/><Setter Property="Cursor" Value="Hand"/>
-      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="CheckBox"><StackPanel Orientation="Horizontal" VerticalAlignment="Center"><Grid Width="54" Height="27" Margin="0,0,10,0"><Border x:Name="Track" Background="{StaticResource ToggleTrackBrush}" CornerRadius="13" BorderBrush="{StaticResource VioletEdgeBrush}" BorderThickness="1"/><Ellipse x:Name="Thumb" Width="17" Height="17" Fill="{StaticResource SwitchThumbBrush}" HorizontalAlignment="Left" Margin="4,0,0,0"/></Grid><ContentPresenter VerticalAlignment="Center"/></StackPanel><ControlTemplate.Triggers><Trigger Property="IsChecked" Value="True"><Setter TargetName="Track" Property="Background" Value="{StaticResource SuccessBrush}"/><Setter TargetName="Track" Property="BorderBrush" Value="{StaticResource SuccessBorderBrush}"/><Setter TargetName="Thumb" Property="Fill" Value="{StaticResource SwitchThumbBrush}"/><Setter TargetName="Thumb" Property="HorizontalAlignment" Value="Right"/><Setter TargetName="Thumb" Property="Margin" Value="0,0,4,0"/></Trigger><Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Track" Property="BorderBrush" Value="White"/><Setter TargetName="Track" Property="BorderThickness" Value="2"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.42"/><Setter Property="Cursor" Value="Arrow"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="CheckBox"><StackPanel Orientation="Horizontal" VerticalAlignment="Center"><Grid Width="54" Height="27" Margin="0,0,10,0"><Border x:Name="Track" SnapsToDevicePixels="True" Background="{StaticResource ToggleTrackBrush}" CornerRadius="13" BorderBrush="{StaticResource VioletEdgeBrush}" BorderThickness="1"/><Ellipse x:Name="Thumb" Width="17" Height="17" Fill="{StaticResource SwitchThumbBrush}" HorizontalAlignment="Left" Margin="4,0,0,0"/></Grid><ContentPresenter VerticalAlignment="Center"/></StackPanel><ControlTemplate.Triggers><Trigger Property="IsChecked" Value="True"><Setter TargetName="Track" Property="Background" Value="{StaticResource SuccessBrush}"/><Setter TargetName="Track" Property="BorderBrush" Value="{StaticResource SuccessBorderBrush}"/><Setter TargetName="Thumb" Property="Fill" Value="{StaticResource SwitchThumbBrush}"/><Setter TargetName="Thumb" Property="HorizontalAlignment" Value="Right"/><Setter TargetName="Thumb" Property="Margin" Value="0,0,4,0"/></Trigger><Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Track" Property="BorderBrush" Value="{StaticResource FocusBrush}"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.42"/><Setter Property="Cursor" Value="Arrow"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
     </Style>
 
     <Style x:Key="ProcessSelectionCheckBox" TargetType="CheckBox">
@@ -85,12 +87,11 @@
               <Border x:Name="Box" Background="{StaticResource WindowBrush}" BorderBrush="{StaticResource VioletEdgeBrush}" BorderThickness="1" CornerRadius="5">
                 <Path x:Name="CheckMark" Data="M 4,10 L 8,14 L 16,5" Stroke="{StaticResource WindowBrush}" StrokeThickness="2.2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Opacity="0"/>
               </Border>
-              <Border x:Name="FocusRing" Margin="-3" BorderBrush="{StaticResource AccentStrongBrush}" BorderThickness="1" CornerRadius="7" Opacity="0"/>
             </Grid>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Box" Property="BorderBrush" Value="{StaticResource AccentStrongBrush}"/><Setter TargetName="Box" Property="Background" Value="{StaticResource HoverBrush}"/></Trigger>
               <Trigger Property="IsChecked" Value="True"><Setter TargetName="Box" Property="Background" Value="{StaticResource AccentStrongBrush}"/><Setter TargetName="Box" Property="BorderBrush" Value="{StaticResource AccentStrongBrush}"/><Setter TargetName="CheckMark" Property="Opacity" Value="1"/></Trigger>
-              <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="FocusRing" Property="Opacity" Value="1"/></Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Box" Property="BorderBrush" Value="{StaticResource FocusBrush}"/></Trigger>
               <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.42"/><Setter Property="Cursor" Value="Arrow"/></Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
@@ -98,8 +99,52 @@
       </Setter>
     </Style>
 
-    <Style x:Key="GlassTextBox" TargetType="TextBox"><Setter Property="FontFamily" Value="{StaticResource AppFontFamily}"/><Setter Property="Foreground" Value="{StaticResource TextBrush}"/><Setter Property="Background" Value="{StaticResource ControlBrush}"/><Setter Property="BorderBrush" Value="{StaticResource BorderBrush}"/><Setter Property="BorderThickness" Value="1"/><Setter Property="Padding" Value="12,9"/><Setter Property="CaretBrush" Value="{StaticResource AccentStrongBrush}"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="TextBox"><Border x:Name="InputBorder" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="11"><Grid><ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}"/></Grid></Border><ControlTemplate.Triggers><Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="InputBorder" Property="BorderBrush" Value="{StaticResource AccentStrongBrush}"/><Setter TargetName="InputBorder" Property="BorderThickness" Value="2"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter TargetName="InputBorder" Property="Opacity" Value="0.45"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style>
-    <Style x:Key="GlassComboBox" TargetType="ComboBox"><Setter Property="FontFamily" Value="{StaticResource AppFontFamily}"/><Setter Property="Foreground" Value="{StaticResource TextBrush}"/><Setter Property="Background" Value="{StaticResource ControlBrush}"/><Setter Property="BorderBrush" Value="{StaticResource BorderBrush}"/><Setter Property="BorderThickness" Value="1"/><Setter Property="Padding" Value="10,7"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ComboBox"><Grid><ToggleButton x:Name="DropDownButton" Focusable="False" IsChecked="{Binding IsDropDownOpen, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}" Background="Transparent" BorderThickness="0"><ToggleButton.Template><ControlTemplate TargetType="ToggleButton"><Border x:Name="ComboBorder" Background="{Binding Background, RelativeSource={RelativeSource AncestorType=ComboBox}}" BorderBrush="{Binding BorderBrush, RelativeSource={RelativeSource AncestorType=ComboBox}}" BorderThickness="1" CornerRadius="11"><Grid><Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="34"/></Grid.ColumnDefinitions><ContentPresenter Content="{Binding SelectionBoxItem, RelativeSource={RelativeSource AncestorType=ComboBox}}" Margin="12,0,6,0" VerticalAlignment="Center" TextElement.Foreground="{StaticResource TextBrush}"/><ui:ThinIcon Grid.Column="1" Foreground="{StaticResource AccentStrongBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" Width="{StaticResource IconCompactSize}" Height="{StaticResource IconCompactSize}" Kind="ChevronDown"/></Grid></Grid></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="ComboBorder" Property="BorderBrush" Value="{StaticResource AccentStrongBrush}"/></Trigger></ControlTemplate.Triggers></ControlTemplate></ToggleButton.Template></ToggleButton><Popup x:Name="PART_Popup" IsOpen="{TemplateBinding IsDropDownOpen}" Placement="Bottom" AllowsTransparency="True" Focusable="False" PopupAnimation="Fade"><Border Background="{StaticResource ControlBrush}" BorderBrush="{StaticResource AccentBrush}" BorderThickness="1" CornerRadius="11" Margin="0,4,0,0" MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}"><Border.Effect><DropShadowEffect Color="#000000" BlurRadius="22" ShadowDepth="8" Opacity="0.55"/></Border.Effect><ScrollViewer MaxHeight="260" Margin="4"><ItemsPresenter/></ScrollViewer></Border></Popup></Grid></ControlTemplate></Setter.Value></Setter></Style>
+    <Style x:Key="GlassTextBox" TargetType="TextBox"><Setter Property="FocusVisualStyle" Value="{x:Null}"/><Setter Property="FontFamily" Value="{StaticResource AppFontFamily}"/><Setter Property="Foreground" Value="{StaticResource TextBrush}"/><Setter Property="Background" Value="{StaticResource ControlBrush}"/><Setter Property="BorderBrush" Value="{StaticResource BorderBrush}"/><Setter Property="BorderThickness" Value="1"/><Setter Property="Padding" Value="12,9"/><Setter Property="CaretBrush" Value="{StaticResource AccentStrongBrush}"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="TextBox"><Border x:Name="InputBorder" SnapsToDevicePixels="True" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="11"><Grid><ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}"/></Grid></Border><ControlTemplate.Triggers><Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="InputBorder" Property="BorderBrush" Value="{StaticResource AccentStrongBrush}"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter TargetName="InputBorder" Property="Opacity" Value="0.45"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style>
+    <Style x:Key="GlassComboBox" TargetType="ComboBox">
+      <Setter Property="FontFamily" Value="{StaticResource AppFontFamily}"/>
+      <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
+      <Setter Property="Background" Value="{StaticResource ControlBrush}"/>
+      <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ComboBox">
+            <Grid>
+              <Border x:Name="ComboBorder" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                      BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="11" SnapsToDevicePixels="True">
+                <Grid>
+                  <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="34"/></Grid.ColumnDefinitions>
+                  <ContentPresenter Content="{Binding SelectionBoxItem, RelativeSource={RelativeSource TemplatedParent}}"
+                                    Margin="12,0,6,0" VerticalAlignment="Center" IsHitTestVisible="False"/>
+                  <ui:ThinIcon Grid.Column="1" Foreground="{StaticResource AccentStrongBrush}" HorizontalAlignment="Center"
+                               Width="{StaticResource IconCompactSize}" Height="{StaticResource IconCompactSize}" Kind="ChevronDown"/>
+                  <ToggleButton x:Name="DropDownButton" Grid.ColumnSpan="2" Focusable="False"
+                                IsChecked="{Binding IsDropDownOpen, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}">
+                    <ToggleButton.Template>
+                      <ControlTemplate TargetType="ToggleButton"><Border Background="Transparent"/></ControlTemplate>
+                    </ToggleButton.Template>
+                  </ToggleButton>
+                </Grid>
+              </Border>
+              <Popup x:Name="PART_Popup" IsOpen="{TemplateBinding IsDropDownOpen}" Placement="Bottom" AllowsTransparency="True" Focusable="False" PopupAnimation="Fade">
+                <Border Background="{StaticResource ControlBrush}" BorderBrush="{StaticResource VioletEdgeBrush}" BorderThickness="1"
+                        CornerRadius="11" Margin="0,4,0,0" MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}"
+                        UseLayoutRounding="True" SnapsToDevicePixels="True">
+                  <ScrollViewer MaxHeight="260" Margin="5"><ItemsPresenter/></ScrollViewer>
+                </Border>
+              </Popup>
+            </Grid>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="ComboBorder" Property="BorderBrush" Value="{StaticResource VioletEdgeBrush}"/></Trigger>
+              <Trigger Property="IsDropDownOpen" Value="True"><Setter TargetName="ComboBorder" Property="BorderBrush" Value="{StaticResource AccentBrush}"/></Trigger>
+              <Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter TargetName="ComboBorder" Property="BorderBrush" Value="{StaticResource FocusBrush}"/></Trigger>
+              <Trigger Property="IsEnabled" Value="False"><Setter TargetName="ComboBorder" Property="Opacity" Value="0.45"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
     <Style TargetType="ComboBoxItem"><Setter Property="FontFamily" Value="{StaticResource AppFontFamily}"/><Setter Property="Foreground" Value="{StaticResource TextBrush}"/><Setter Property="Padding" Value="10,8"/><Setter Property="Background" Value="Transparent"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ComboBoxItem"><Border x:Name="ItemBorder" Background="{TemplateBinding Background}" CornerRadius="7" Padding="{TemplateBinding Padding}"><ContentPresenter TextElement.Foreground="{TemplateBinding Foreground}"/></Border><ControlTemplate.Triggers><Trigger Property="IsHighlighted" Value="True"><Setter TargetName="ItemBorder" Property="Background" Value="{StaticResource VioletEdgeBrush}"/></Trigger><Trigger Property="IsSelected" Value="True"><Setter TargetName="ItemBorder" Property="Background" Value="{StaticResource VioletEdgeBrush}"/><Setter Property="Foreground" Value="{StaticResource AccentStrongBrush}"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style>
 
     <Style TargetType="TabControl"><Setter Property="Background" Value="Transparent"/><Setter Property="BorderThickness" Value="0"/><Setter Property="Padding" Value="0"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="TabControl"><Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions><Border Width="680" Margin="0,0,0,8" Padding="11,5" HorizontalAlignment="Left" Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="15"><TabPanel IsItemsHost="True" HorizontalAlignment="Center" Panel.ZIndex="1"/></Border><ContentPresenter x:Name="SelectedContentHost" Grid.Row="1" ContentSource="SelectedContent" RenderTransformOrigin="0.5,0.5"><ContentPresenter.RenderTransform><TranslateTransform Y="0"/></ContentPresenter.RenderTransform></ContentPresenter></Grid></ControlTemplate></Setter.Value></Setter></Style>
@@ -141,7 +186,39 @@
 
     <Style TargetType="ListViewItem"><Setter Property="FontFamily" Value="{StaticResource AppFontFamily}"/><Setter Property="HorizontalContentAlignment" Value="Stretch"/><Setter Property="Background" Value="Transparent"/><Setter Property="Padding" Value="2"/><Setter Property="Margin" Value="0"/><Setter Property="FocusVisualStyle" Value="{x:Null}"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListViewItem"><Border x:Name="Row" Background="Transparent" BorderBrush="Transparent" BorderThickness="1" CornerRadius="14" Padding="{TemplateBinding Padding}"><ContentPresenter HorizontalAlignment="Stretch"/></Border><ControlTemplate.Triggers><Trigger Property="IsSelected" Value="True"><Setter TargetName="Row" Property="Background" Value="Transparent"/><Setter TargetName="Row" Property="BorderBrush" Value="Transparent"/></Trigger><Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Row" Property="BorderBrush" Value="{StaticResource AccentStrongBrush}"/><Setter TargetName="Row" Property="BorderThickness" Value="1"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style>
     <Style x:Key="PassiveListItem" TargetType="ListViewItem"><Setter Property="FontFamily" Value="{StaticResource AppFontFamily}"/><Setter Property="HorizontalContentAlignment" Value="Stretch"/><Setter Property="Background" Value="Transparent"/><Setter Property="Padding" Value="0"/><Setter Property="Margin" Value="0"/><Setter Property="Focusable" Value="False"/><Setter Property="IsTabStop" Value="False"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListViewItem"><ContentPresenter HorizontalAlignment="Stretch"/></ControlTemplate></Setter.Value></Setter></Style>
-    <Style x:Key="StatusPill" TargetType="Border"><Setter Property="MinHeight" Value="26"/><Setter Property="MinWidth" Value="82"/><Setter Property="Padding" Value="9,0"/><Setter Property="CornerRadius" Value="8"/><Setter Property="VerticalAlignment" Value="Top"/></Style>
+    <Style x:Key="StatusPill" TargetType="Border">
+      <Setter Property="MinHeight" Value="26"/>
+      <Setter Property="MaxWidth" Value="180"/>
+      <Setter Property="Padding" Value="9,4"/>
+      <Setter Property="CornerRadius" Value="8"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="BorderBrush" Value="{StaticResource VioletEdgeBrush}"/>
+      <Setter Property="VerticalAlignment" Value="Top"/>
+      <Setter Property="SnapsToDevicePixels" Value="True"/>
+    </Style>
+    <Style x:Key="TweakTileContainer" TargetType="ListViewItem" BasedOn="{StaticResource {x:Type ListViewItem}}">
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ListViewItem">
+            <Border Padding="{TemplateBinding Padding}" BorderThickness="1" BorderBrush="Transparent">
+              <ContentPresenter HorizontalAlignment="Stretch"/>
+            </Border>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style x:Key="DialogSurface" TargetType="Border">
+      <Setter Property="Background" Value="{StaticResource PanelAltBrush}"/>
+      <Setter Property="BorderBrush" Value="{StaticResource VioletEdgeBrush}"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="CornerRadius" Value="20"/>
+      <Setter Property="Padding" Value="24"/>
+      <Setter Property="Margin" Value="16"/>
+      <Setter Property="HorizontalAlignment" Value="Center"/>
+      <Setter Property="VerticalAlignment" Value="Center"/>
+      <Setter Property="UseLayoutRounding" Value="True"/>
+      <Setter Property="SnapsToDevicePixels" Value="True"/>
+    </Style>
     <Style x:Key="EyebrowText" TargetType="TextBlock"><Setter Property="Foreground" Value="{StaticResource FaintBrush}"/><Setter Property="FontSize" Value="{StaticResource TypeCaption}"/><Setter Property="FontWeight" Value="Medium"/></Style>
     <Style x:Key="SupportingText" TargetType="TextBlock"><Setter Property="Foreground" Value="{StaticResource MutedBrush}"/><Setter Property="FontSize" Value="{StaticResource TypeBody}"/><Setter Property="LineHeight" Value="20"/></Style>
 
@@ -152,33 +229,44 @@
       <Setter Property="VerticalAlignment" Value="Center"/>
     </Style>
     <Style x:Key="NavIcon" TargetType="ui:ThinIcon">
-      <Setter Property="Width" Value="24"/><Setter Property="Height" Value="24"/><Setter Property="Margin" Value="0,0,0,4"/><Setter Property="HorizontalAlignment" Value="Center"/>
+      <Setter Property="Width" Value="16"/><Setter Property="Height" Value="16"/><Setter Property="Margin" Value="0,0,6,0"/>
       <Setter Property="Foreground" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"/>
       <Setter Property="VerticalAlignment" Value="Center"/>
     </Style>
-    <Style x:Key="NavRadioButton" TargetType="RadioButton">
+    <Style x:Key="NavRadioButton" TargetType="RadioButton"><Setter Property="FocusVisualStyle" Value="{x:Null}"/>
       <Setter Property="FontFamily" Value="{StaticResource AppFontFamily}"/>
-      <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
-      <Setter Property="MinHeight" Value="66"/>
-      <Setter Property="Margin" Value="2"/>
-      <Setter Property="Padding" Value="6,6"/>
+      <Setter Property="Foreground" Value="{StaticResource MutedBrush}"/>
+      <Setter Property="MinHeight" Value="36"/>
+      <Setter Property="Margin" Value="1"/>
+      <Setter Property="Padding" Value="6,5"/>
       <Setter Property="Cursor" Value="Hand"/>
-      <Setter Property="FontSize" Value="14"/>
+      <Setter Property="FontSize" Value="{StaticResource TypeBody}"/>
       <Setter Property="FontWeight" Value="SemiBold"/>
       <Setter Property="IsTabStop" Value="{Binding IsChecked, RelativeSource={RelativeSource Self}}"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="RadioButton">
-            <Border x:Name="NavSurface" Background="Transparent" CornerRadius="19" BorderBrush="Transparent" BorderThickness="2" Padding="{TemplateBinding Padding}">
+            <Border x:Name="NavSurface" Background="Transparent" CornerRadius="9" BorderBrush="Transparent" BorderThickness="1" SnapsToDevicePixels="True" Padding="{TemplateBinding Padding}">
               <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
             </Border>
             <ControlTemplate.Triggers>
-              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="NavSurface" Property="Background" Value="{StaticResource HoverBrush}"/></Trigger>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
+                <Setter TargetName="NavSurface" Property="Background" Value="{StaticResource HoverBrush}"/>
+              </Trigger>
               <Trigger Property="IsChecked" Value="True">
+                <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
                 <Setter TargetName="NavSurface" Property="Background" Value="{StaticResource NavigationSelectionBrush}"/>
                 <Setter TargetName="NavSurface" Property="BorderBrush" Value="{StaticResource GlassRimBrush}"/>
               </Trigger>
-              <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="NavSurface" Property="BorderBrush" Value="{StaticResource AccentStrongBrush}"/></Trigger>
+              <MultiTrigger>
+                <MultiTrigger.Conditions>
+                  <Condition Property="IsChecked" Value="True"/>
+                  <Condition Property="IsMouseOver" Value="True"/>
+                </MultiTrigger.Conditions>
+                <Setter TargetName="NavSurface" Property="BorderBrush" Value="{StaticResource AccentStrongBrush}"/>
+              </MultiTrigger>
+              <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="NavSurface" Property="BorderBrush" Value="{StaticResource FocusBrush}"/></Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
         </Setter.Value>
@@ -186,15 +274,18 @@
     </Style>
     <Style x:Key="CockpitTabControl" TargetType="ui:CockpitTabs">
       <Setter Property="Background" Value="Transparent"/><Setter Property="BorderThickness" Value="0"/>
-      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ui:CockpitTabs"><ContentPresenter x:Name="SelectedContentHost" ContentSource="SelectedContent" RenderTransformOrigin="0.5,0.5"><ContentPresenter.RenderTransform><TranslateTransform Y="0"/></ContentPresenter.RenderTransform></ContentPresenter></ControlTemplate></Setter.Value></Setter>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ui:CockpitTabs"><ContentPresenter x:Name="SelectedContentHost" ContentSource="SelectedContent"/></ControlTemplate></Setter.Value></Setter>
     </Style>
     <Style x:Key="WorkspacePanel" TargetType="Border">
-      <Setter Property="Background" Value="{StaticResource PanelBrush}"/><Setter Property="BorderBrush" Value="{StaticResource BorderBrush}"/><Setter Property="BorderThickness" Value="1"/><Setter Property="CornerRadius" Value="16"/><Setter Property="Padding" Value="16"/>
+      <Setter Property="Background" Value="{StaticResource PanelBrush}"/><Setter Property="BorderBrush" Value="{StaticResource BorderBrush}"/><Setter Property="BorderThickness" Value="1"/><Setter Property="CornerRadius" Value="16"/><Setter Property="Padding" Value="24,20,20,16"/>
+      <Setter Property="SnapsToDevicePixels" Value="True"/>
     </Style>
     <Style x:Key="AdvancedCard" TargetType="Border">
+      <Setter Property="SnapsToDevicePixels" Value="True"/>
       <Setter Property="Background" Value="{StaticResource PanelAltBrush}"/><Setter Property="BorderBrush" Value="{StaticResource BorderBrush}"/><Setter Property="BorderThickness" Value="1"/><Setter Property="CornerRadius" Value="12"/><Setter Property="Padding" Value="12"/><Setter Property="Margin" Value="3"/>
     </Style>
     <Style x:Key="TelemetryCard" TargetType="Border">
+      <Setter Property="SnapsToDevicePixels" Value="True"/>
       <Setter Property="Background" Value="{StaticResource TelemetrySurfaceBrush}"/><Setter Property="BorderBrush" Value="{StaticResource VioletEdgeBrush}"/><Setter Property="BorderThickness" Value="1"/><Setter Property="CornerRadius" Value="13"/><Setter Property="Padding" Value="13"/><Setter Property="Margin" Value="0,5"/>
     </Style>
     </ResourceDictionary>

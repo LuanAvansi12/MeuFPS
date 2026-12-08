@@ -11,6 +11,10 @@
   <SolidColorBrush x:Key="FaintBrush" Color="#A1A1B2"/>
   <SolidColorBrush x:Key="AccentBrush" Color="#9B87F5"/>
   <SolidColorBrush x:Key="AccentStrongBrush" Color="#B4A3FF"/>
+  <SolidColorBrush x:Key="FocusBrush" Color="#E4DBFF"/>
+  <SolidColorBrush x:Key="BadgeSuccessOutlineBrush" Color="#376046"/>
+  <SolidColorBrush x:Key="BadgeWarningOutlineBrush" Color="#6C5532"/>
+  <SolidColorBrush x:Key="BadgeDangerOutlineBrush" Color="#75434D"/>
   <SolidColorBrush x:Key="SuccessBrush" Color="#4ADE80"/>
   <SolidColorBrush x:Key="SuccessSurfaceBrush" Color="#11291F"/>
   <SolidColorBrush x:Key="SuccessBorderBrush" Color="#286742"/>
@@ -26,7 +30,6 @@
   <SolidColorBrush x:Key="GaugeBrush" Color="#443758"/>
   <SolidColorBrush x:Key="SwitchThumbBrush" Color="#FAF8FF"/>
   <SolidColorBrush x:Key="GlassRimBrush" Color="#9D79C3"/>
-  <SolidColorBrush x:Key="GlassReflectionBrush" Color="#469B70CB"/>
 
   <LinearGradientBrush x:Key="PrimaryActionBrush" StartPoint="0,0" EndPoint="0,1">
     <GradientStop Color="#7133B3" Offset="0"/>
@@ -50,17 +53,14 @@
     <GradientStop Color="#181025" Offset="0"/>
     <GradientStop Color="#100B1B" Offset="1"/>
   </LinearGradientBrush>
-  <LinearGradientBrush x:Key="NavigationGlassBrush" StartPoint="0.2,0" EndPoint="0.72,1">
-    <GradientStop Color="#9A68BF" Offset="0"/>
-    <GradientStop Color="#30263D" Offset="0.13"/>
-    <GradientStop Color="#21192F" Offset="0.58"/>
-    <GradientStop Color="#2E2140" Offset="0.88"/>
-    <GradientStop Color="#7843A2" Offset="1"/>
+  <LinearGradientBrush x:Key="NavigationGlassBrush" StartPoint="0,0" EndPoint="0,1">
+    <GradientStop Color="#E2362948" Offset="0"/>
+    <GradientStop Color="#DA201929" Offset="0.32"/>
+    <GradientStop Color="#EC17131F" Offset="1"/>
   </LinearGradientBrush>
   <LinearGradientBrush x:Key="NavigationSelectionBrush" StartPoint="0,0" EndPoint="1,1">
-    <GradientStop Color="#7439B1" Offset="0"/>
-    <GradientStop Color="#482375" Offset="0.68"/>
-    <GradientStop Color="#622D95" Offset="1"/>
+    <GradientStop Color="#593584" Offset="0"/>
+    <GradientStop Color="#3F275E" Offset="1"/>
   </LinearGradientBrush>
   <RadialGradientBrush x:Key="AmbientTopBrush" Center="0.7,0" GradientOrigin="0.7,0" RadiusX="0.62" RadiusY="0.48">
     <GradientStop Color="#583C1A76" Offset="0"/>

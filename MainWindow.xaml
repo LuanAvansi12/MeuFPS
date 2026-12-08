@@ -37,33 +37,48 @@
       </Border>
 
       <DockPanel Grid.Row="1">
-        <Border DockPanel.Dock="Bottom" HorizontalAlignment="Stretch" MaxWidth="774" Margin="16,3,16,38" Padding="9,9"
-                Background="{StaticResource NavigationGlassBrush}" BorderBrush="{StaticResource GlassRimBrush}" BorderThickness="1" CornerRadius="33">
-          <Grid>
-            <Canvas x:Name="NavigationReflection" ClipToBounds="True" Margin="11,7" IsHitTestVisible="False">
-              <Path Data="M 3,27 C 65,11 143,2 221,14 C 320,31 406,47 509,19"
-                    Width="{Binding ActualWidth, ElementName=NavigationReflection}"
-                    Height="{Binding ActualHeight, ElementName=NavigationReflection}"
-                    Stretch="Fill" Stroke="{StaticResource GlassReflectionBrush}" StrokeThickness="2"/>
-            </Canvas>
-            <UniformGrid x:Name="MainNavigation" Rows="1" PreviewKeyDown="MainNavigationPreviewKeyDown">
-              <RadioButton x:Name="NavAdjustments" AutomationProperties.Name="Ajustes principais" GroupName="MainNavigation" IsChecked="True" Tag="0" Click="NavigateTabClicked" Style="{StaticResource NavRadioButton}"><StackPanel><ui:ThinIcon Style="{StaticResource NavIcon}" Kind="Settings"/><TextBlock Text="Revisar ajustes" TextWrapping="Wrap" TextAlignment="Center" VerticalAlignment="Center"/></StackPanel></RadioButton>
-              <RadioButton x:Name="NavAdvanced" AutomationProperties.Name="Avançado" GroupName="MainNavigation" Tag="1" Click="NavigateTabClicked" Style="{StaticResource NavRadioButton}"><StackPanel><ui:ThinIcon Style="{StaticResource NavIcon}" Kind="Shield"/><TextBlock Text="Avançado" TextWrapping="Wrap" TextAlignment="Center" VerticalAlignment="Center"/></StackPanel></RadioButton>
-              <RadioButton x:Name="NavProcesses" AutomationProperties.Name="Processos" GroupName="MainNavigation" Tag="2" Click="NavigateTabClicked" Style="{StaticResource NavRadioButton}"><StackPanel><ui:ThinIcon Style="{StaticResource NavIcon}" Kind="Activity"/><TextBlock Text="Processos" TextWrapping="Wrap" TextAlignment="Center" VerticalAlignment="Center"/></StackPanel></RadioButton>
-              <RadioButton x:Name="NavCleanup" AutomationProperties.Name="Limpeza" GroupName="MainNavigation" Tag="3" Click="NavigateTabClicked" Style="{StaticResource NavRadioButton}"><StackPanel><ui:ThinIcon Style="{StaticResource NavIcon}" Kind="Trash"/><TextBlock Text="Limpeza" TextWrapping="Wrap" TextAlignment="Center" VerticalAlignment="Center"/></StackPanel></RadioButton>
-              <RadioButton x:Name="NavActivities" AutomationProperties.Name="Atividades" GroupName="MainNavigation" Tag="4" Click="NavigateTabClicked" Style="{StaticResource NavRadioButton}"><StackPanel><ui:ThinIcon Style="{StaticResource NavIcon}" Kind="History"/><TextBlock Text="Histórico" TextWrapping="Wrap" TextAlignment="Center" VerticalAlignment="Center"/></StackPanel></RadioButton>
-            </UniformGrid>
+        <Border DockPanel.Dock="Top" HorizontalAlignment="Left" MaxWidth="580" Margin="40,14,16,0" Padding="3"
+                Background="{StaticResource NavigationGlassBrush}" BorderBrush="{StaticResource VioletEdgeBrush}"
+                BorderThickness="1" CornerRadius="13" SnapsToDevicePixels="True">
+          <Grid x:Name="MainNavigation" PreviewKeyDown="MainNavigationPreviewKeyDown">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="Auto"/>
+              <ColumnDefinition Width="Auto"/>
+              <ColumnDefinition Width="Auto"/>
+              <ColumnDefinition Width="Auto"/>
+              <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <RadioButton x:Name="NavAdjustments" Grid.Column="0" AutomationProperties.Name="Revisar ajustes" GroupName="MainNavigation" IsChecked="True" Tag="0"
+                         Click="NavigateTabClicked" Style="{StaticResource NavRadioButton}">
+              <DockPanel><ui:ThinIcon DockPanel.Dock="Left" Kind="Settings" Style="{StaticResource NavIcon}"/><TextBlock Text="Revisar ajustes" TextWrapping="Wrap" VerticalAlignment="Center"/></DockPanel>
+            </RadioButton>
+            <RadioButton x:Name="NavAdvanced" Grid.Column="1" AutomationProperties.Name="Avançado" GroupName="MainNavigation" Tag="1"
+                         Click="NavigateTabClicked" Style="{StaticResource NavRadioButton}">
+              <DockPanel><ui:ThinIcon DockPanel.Dock="Left" Kind="Shield" Style="{StaticResource NavIcon}"/><TextBlock Text="Avançado" TextWrapping="Wrap" VerticalAlignment="Center"/></DockPanel>
+            </RadioButton>
+            <RadioButton x:Name="NavProcesses" Grid.Column="2" AutomationProperties.Name="Processos" GroupName="MainNavigation" Tag="2"
+                         Click="NavigateTabClicked" Style="{StaticResource NavRadioButton}">
+              <DockPanel><ui:ThinIcon DockPanel.Dock="Left" Kind="Activity" Style="{StaticResource NavIcon}"/><TextBlock Text="Processos" TextWrapping="Wrap" VerticalAlignment="Center"/></DockPanel>
+            </RadioButton>
+            <RadioButton x:Name="NavCleanup" Grid.Column="3" AutomationProperties.Name="Limpeza" GroupName="MainNavigation" Tag="3"
+                         Click="NavigateTabClicked" Style="{StaticResource NavRadioButton}">
+              <DockPanel><ui:ThinIcon DockPanel.Dock="Left" Kind="Trash" Style="{StaticResource NavIcon}"/><TextBlock Text="Limpeza" TextWrapping="Wrap" VerticalAlignment="Center"/></DockPanel>
+            </RadioButton>
+            <RadioButton x:Name="NavActivities" Grid.Column="4" AutomationProperties.Name="Histórico" GroupName="MainNavigation" Tag="4"
+                         Click="NavigateTabClicked" Style="{StaticResource NavRadioButton}">
+              <DockPanel><ui:ThinIcon DockPanel.Dock="Left" Kind="History" Style="{StaticResource NavIcon}"/><TextBlock Text="Histórico" TextWrapping="Wrap" VerticalAlignment="Center"/></DockPanel>
+            </RadioButton>
           </Grid>
         </Border>
         <ScrollViewer x:Name="WorkspaceScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
                       Focusable="False" SizeChanged="WorkspaceScrollSizeChanged">
-          <Grid Margin="16,0,16,8">
+          <Grid Margin="16,14,16,8">
             <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition x:Name="MonitorColumn" Width="320"/></Grid.ColumnDefinitions>
             <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
         <Grid x:Name="Workspace" Height="740">
           <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
           <ui:CockpitTabs x:Name="MainTabs" SelectedIndex="0" SelectionChanged="MainTabsSelectionChanged" Style="{StaticResource CockpitTabControl}" IsTabStop="False" KeyboardNavigation.TabNavigation="Continue">
-            <TabItem Header="Ajustes principais"><Border Style="{StaticResource WorkspacePanel}" Background="Transparent" BorderThickness="0" Padding="24,24,6,8"><Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+            <TabItem Header="Ajustes principais"><Border Style="{StaticResource WorkspacePanel}" Background="Transparent" BorderThickness="0" Padding="24,12,6,8"><Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
               <DockPanel Margin="0,0,0,24">
                 <Border DockPanel.Dock="Left" Style="{StaticResource VioletIconTile}" Width="62" Height="58" Margin="0,0,15,0">
                   <ui:ThinIcon Kind="Settings" Style="{StaticResource VioletTileGlyph}"/>
@@ -127,6 +142,7 @@
                     </Border>
                     <ListView x:Name="TweaksList" Background="Transparent" BorderThickness="0" Padding="0"
                               ItemsSource="{Binding Tweaks}" Tag="1" SizeChanged="TweaksGridSizeChanged"
+                              ItemContainerStyle="{StaticResource TweakTileContainer}"
                               ScrollViewer.VerticalScrollBarVisibility="Disabled" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                               ScrollViewer.CanContentScroll="False">
                       <ListView.ItemsPanel>
@@ -142,6 +158,9 @@
                                 <Style.Triggers>
                                   <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListViewItem}}" Value="True">
                                     <Setter Property="BorderBrush" Value="{StaticResource AccentBrush}"/>
+                                  </DataTrigger>
+                                  <DataTrigger Binding="{Binding IsKeyboardFocused, RelativeSource={RelativeSource AncestorType=ListViewItem}}" Value="True">
+                                    <Setter Property="BorderBrush" Value="{StaticResource FocusBrush}"/>
                                   </DataTrigger>
                                 </Style.Triggers>
                               </Style>
@@ -249,7 +268,7 @@
 
             <TabItem x:Name="CleanupTab" Header="Limpeza"><Border Style="{StaticResource WorkspacePanel}"><Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
               <Grid Margin="0,0,0,12"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><StackPanel><TextBlock Text="Central de limpeza" FontSize="{StaticResource TypeSectionTitle}" FontWeight="SemiBold"/><TextBlock Text="Analise e execute cada categoria separadamente. Não existe limpeza automática geral." TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}"/></StackPanel><Button x:Name="ScanAllCleanupButton" Grid.Column="1" Style="{StaticResource SoftPrimaryButton}" Click="ScanAllCleanupClicked"><StackPanel Orientation="Horizontal"><ui:ThinIcon Margin="0,0,7,0" Kind="Search"/><TextBlock Text="Analisar categorias"/></StackPanel></Button></Grid>
-              <ListView x:Name="CleanupItemsList" Grid.Row="1" Tag="1" ItemsSource="{Binding CleanupItems}" Background="Transparent" BorderThickness="0" Padding="0,0,6,0" ScrollViewer.VerticalScrollBarVisibility="Auto" ScrollViewer.HorizontalScrollBarVisibility="Disabled" PreviewMouseWheel="SmoothScrollPreviewMouseWheel"><ListView.ItemContainerStyle><Style TargetType="ListViewItem" BasedOn="{StaticResource PassiveListItem}"><Setter Property="HorizontalContentAlignment" Value="Stretch"/></Style></ListView.ItemContainerStyle><ListView.ItemsPanel><ItemsPanelTemplate><UniformGrid IsItemsHost="True" Columns="{Binding Tag, RelativeSource={RelativeSource AncestorType=ListView}}"/></ItemsPanelTemplate></ListView.ItemsPanel><ListView.ItemTemplate><DataTemplate><Border MinHeight="210" Background="{StaticResource PanelAltBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="14" Padding="15" Margin="0,0,10,10"><Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="44"/><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><Border Width="36" Height="36" CornerRadius="10" Background="{StaticResource IconTileBrush}" BorderBrush="{StaticResource AccentBrush}" BorderThickness="1"><ui:ThinIcon Foreground="{StaticResource AccentStrongBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" Width="{StaticResource IconDefaultSize}" Height="{StaticResource IconDefaultSize}" Kind="{Binding IconGlyph}"/></Border><StackPanel Grid.Column="1"><TextBlock Text="{Binding Section}" Style="{StaticResource EyebrowText}"/><TextBlock Text="{Binding Title}" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,1,8,0"/></StackPanel><Border Grid.Column="2" Style="{StaticResource StatusPill}" Background="{StaticResource HoverBrush}" BorderBrush="{Binding RiskAccent, Converter={StaticResource SemanticAccentConverter}}" BorderThickness="1"><TextBlock Text="{Binding RiskLabel}" Foreground="{Binding RiskAccent, Converter={StaticResource SemanticAccentConverter}}" FontSize="{StaticResource TypeCaption}" FontWeight="SemiBold" TextAlignment="Center" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border></Grid><TextBlock Grid.Row="1" Text="{Binding Description}" Style="{StaticResource SupportingText}" TextWrapping="Wrap" Margin="0,11,0,8"/><Border Grid.Row="2" Background="{StaticResource WindowBrush}" CornerRadius="9" Padding="10,7" VerticalAlignment="Bottom"><Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="{Binding State}" Foreground="{StaticResource MutedBrush}" FontSize="{StaticResource TypeCaption}" LineHeight="16" TextWrapping="Wrap" VerticalAlignment="Center"/><TextBlock Grid.Column="1" Text="{Binding SizeText}" Foreground="{StaticResource AccentStrongBrush}" FontSize="{StaticResource TypeCaption}" FontWeight="SemiBold" Margin="8,0,0,0" VerticalAlignment="Center"/></Grid></Border><StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,10,0,0"><Button Style="{StaticResource SecondaryButton}" Content="Analisar" Tag="{Binding}" Click="ScanCleanupClicked" IsEnabled="{Binding CanAnalyze}"/><Button Style="{StaticResource SoftPrimaryButton}" Content="{Binding ActionLabel}" Tag="{Binding}" Click="RunCleanupClicked" IsEnabled="{Binding CanRun}"/></StackPanel></Grid></Border></DataTemplate></ListView.ItemTemplate></ListView>
+              <ListView x:Name="CleanupItemsList" Grid.Row="1" Tag="1" ItemsSource="{Binding CleanupItems}" Background="Transparent" BorderThickness="0" Padding="0,0,6,0" ScrollViewer.VerticalScrollBarVisibility="Auto" ScrollViewer.HorizontalScrollBarVisibility="Disabled" PreviewMouseWheel="SmoothScrollPreviewMouseWheel"><ListView.ItemContainerStyle><Style TargetType="ListViewItem" BasedOn="{StaticResource PassiveListItem}"><Setter Property="HorizontalContentAlignment" Value="Stretch"/></Style></ListView.ItemContainerStyle><ListView.ItemsPanel><ItemsPanelTemplate><UniformGrid IsItemsHost="True" Columns="{Binding Tag, RelativeSource={RelativeSource AncestorType=ListView}}"/></ItemsPanelTemplate></ListView.ItemsPanel><ListView.ItemTemplate><DataTemplate><Border MinHeight="210" Background="{StaticResource PanelAltBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="14" Padding="15" Margin="0,0,10,10"><Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="44"/><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><Border Width="36" Height="36" CornerRadius="10" Background="{StaticResource IconTileBrush}" BorderBrush="{StaticResource AccentBrush}" BorderThickness="1"><ui:ThinIcon Foreground="{StaticResource AccentStrongBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" Width="{StaticResource IconDefaultSize}" Height="{StaticResource IconDefaultSize}" Kind="{Binding IconGlyph}"/></Border><StackPanel Grid.Column="1"><TextBlock Text="{Binding Section}" Style="{StaticResource EyebrowText}"/><TextBlock Text="{Binding Title}" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,1,8,0"/></StackPanel><Border Grid.Column="2" Style="{StaticResource StatusPill}" Background="{StaticResource HoverBrush}" BorderBrush="{Binding RiskAccent, Converter={StaticResource SemanticAccentConverter}, ConverterParameter=Outline}"><TextBlock Text="{Binding RiskLabel}" TextWrapping="Wrap" Foreground="{Binding RiskAccent, Converter={StaticResource SemanticAccentConverter}}" FontSize="{StaticResource TypeCaption}" FontWeight="SemiBold" TextAlignment="Center" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border></Grid><TextBlock Grid.Row="1" Text="{Binding Description}" Style="{StaticResource SupportingText}" TextWrapping="Wrap" Margin="0,11,0,8"/><Border Grid.Row="2" Background="{StaticResource WindowBrush}" CornerRadius="9" Padding="10,7" VerticalAlignment="Bottom"><Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="{Binding State}" Foreground="{StaticResource MutedBrush}" FontSize="{StaticResource TypeCaption}" LineHeight="16" TextWrapping="Wrap" VerticalAlignment="Center"/><TextBlock Grid.Column="1" Text="{Binding SizeText}" Foreground="{StaticResource AccentStrongBrush}" FontSize="{StaticResource TypeCaption}" FontWeight="SemiBold" Margin="8,0,0,0" VerticalAlignment="Center"/></Grid></Border><StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,10,0,0"><Button Style="{StaticResource SecondaryButton}" Content="Analisar" Tag="{Binding}" Click="ScanCleanupClicked" IsEnabled="{Binding CanAnalyze}"/><Button Style="{StaticResource SoftPrimaryButton}" Content="{Binding ActionLabel}" Tag="{Binding}" Click="RunCleanupClicked" IsEnabled="{Binding CanRun}"/></StackPanel></Grid></Border></DataTemplate></ListView.ItemTemplate></ListView>
               <Grid Grid.Row="2" Margin="2,8,2,0">
                 <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                 <DockPanel Margin="0,0,12,0">
@@ -269,7 +288,7 @@
         </Grid>
 
         <Border x:Name="MonitorRail" Grid.Column="1" Margin="8,0,0,0" Background="{StaticResource TitleBarBrush}"
-                BorderBrush="{StaticResource VioletEdgeBrush}" BorderThickness="1,0,0,0" Padding="16,22,4,12">
+                BorderBrush="{StaticResource VioletEdgeBrush}" BorderThickness="1" CornerRadius="16" Padding="15,12,10,12" SnapsToDevicePixels="True">
           <Border.Resources>
             <Style x:Key="RailHeaderButton" TargetType="Button" BasedOn="{StaticResource SecondaryButton}">
               <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
@@ -373,12 +392,12 @@
                   <ControlTemplate TargetType="Expander">
                     <StackPanel>
                       <ToggleButton x:Name="HeaderSite" Content="{TemplateBinding Header}"
-                                    IsChecked="{Binding IsExpanded, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}"
+                                    IsChecked="{Binding IsExpanded, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}" FocusVisualStyle="{x:Null}"
                                     Foreground="{TemplateBinding Foreground}">
                         <ToggleButton.Template>
                           <ControlTemplate TargetType="ToggleButton">
                             <Border x:Name="Surface" Background="{StaticResource TelemetrySurfaceBrush}"
-                                    BorderBrush="{StaticResource VioletEdgeBrush}" BorderThickness="1" CornerRadius="12" Padding="11,8">
+                                    BorderBrush="{StaticResource VioletEdgeBrush}" BorderThickness="1" CornerRadius="12" Padding="11,8" SnapsToDevicePixels="True">
                               <Grid>
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="42"/><ColumnDefinition/><ColumnDefinition Width="24"/></Grid.ColumnDefinitions>
                                 <ui:ThinIcon Kind="Settings" Style="{StaticResource VioletTileGlyph}" Width="28" Height="28" HorizontalAlignment="Left"/>
@@ -390,7 +409,7 @@
                             <ControlTemplate.Triggers>
                               <Trigger Property="IsChecked" Value="True"><Setter TargetName="Chevron" Property="Kind" Value="ChevronUp"/></Trigger>
                               <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Surface" Property="BorderBrush" Value="{StaticResource AccentBrush}"/></Trigger>
-                              <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Surface" Property="BorderBrush" Value="{StaticResource AccentStrongBrush}"/></Trigger>
+                              <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Surface" Property="BorderBrush" Value="{StaticResource FocusBrush}"/></Trigger>
                             </ControlTemplate.Triggers>
                           </ControlTemplate>
                         </ToggleButton.Template>

@@ -17,6 +17,16 @@ internal sealed class SemanticAccentConverter : IValueConverter
             "#91A8B5" => "MutedBrush",
             _ => "AccentBrush"
         };
+        if (Equals(parameter, "Outline"))
+        {
+            brush = brush switch
+            {
+                "SuccessBrush" => "BadgeSuccessOutlineBrush",
+                "WarningBrush" => "BadgeWarningOutlineBrush",
+                "DangerBrush" => "BadgeDangerOutlineBrush",
+                _ => "VioletEdgeBrush"
+            };
+        }
         return Application.Current.FindResource(brush);
     }
 
