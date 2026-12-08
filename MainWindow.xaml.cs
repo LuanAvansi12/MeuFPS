@@ -342,6 +342,7 @@ public partial class MainWindow : Window
     {
         if (!ReferenceEquals(e.OriginalSource, sender) || sender is not TabControl tabs) return;
         SyncNavigation(tabs.SelectedIndex);
+        WorkspaceScroll?.ScrollToTop();
         if (!IsLoaded || !SystemParameters.ClientAreaAnimation) return;
         Dispatcher.BeginInvoke(() =>
         {
@@ -370,6 +371,43 @@ public partial class MainWindow : Window
     {
         if (sender is RadioButton { Tag: string tag } && int.TryParse(tag, out var index))
             MainTabs.SelectedIndex = index;
+    }
+
+    private void MainNavigationPreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        if (e.OriginalSource is not RadioButton current) return;
+
+        RadioButton[] buttons = [NavAdjustments, NavAdvanced, NavProcesses, NavCleanup, NavActivities];
+        var index = Array.IndexOf(buttons, current);
+        var target = e.Key switch
+        {
+            System.Windows.Input.Key.Left or System.Windows.Input.Key.Up => (index + buttons.Length - 1) % buttons.Length,
+            System.Windows.Input.Key.Right or System.Windows.Input.Key.Down => (index + 1) % buttons.Length,
+            System.Windows.Input.Key.Home => 0,
+            System.Windows.Input.Key.End => buttons.Length - 1,
+            System.Windows.Input.Key.Enter => index,
+            _ => -1
+        };
+        if (target < 0) return;
+
+        MainTabs.SelectedIndex = target;
+        buttons[target].Focus();
+        e.Handled = true;
+    }
+
+    private void WorkspaceScrollSizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        const double MonitorWidth = 320;
+        var stacked = e.NewSize.Width < 1050;
+        MonitorColumn.Width = new GridLength(stacked ? 0 : MonitorWidth);
+        Grid.SetRow(MonitorRail, stacked ? 1 : 0);
+        Grid.SetColumn(MonitorRail, stacked ? 0 : 1);
+        MonitorRail.Margin = stacked ? new Thickness(0, 12, 0, 0) : new Thickness(12, 0, 0, 0);
+
+        Workspace.Height = Math.Max(680, e.NewSize.Height - 20);
+        MonitorRail.MaxHeight = stacked ? double.PositiveInfinity : Workspace.Height;
+        var workspaceWidth = e.NewSize.Width - (stacked ? 0 : MonitorWidth);
+        CleanupItemsList.Tag = workspaceWidth >= 950 ? 2 : 1;
     }
 
     private void SyncNavigation(int selectedIndex)
@@ -1027,6 +1065,12 @@ public partial class MainWindow : Window
         var current=viewer.VerticalOffset;
         var previous=_smoothScrollTargets.TryGetValue(viewer,out var stored)&&Math.Abs(stored-current)<240?stored:current;
         var target=Math.Clamp(previous-(e.Delta/120d*105d),0,viewer.ScrollableHeight);
+        if (target == current && target == previous && WorkspaceScroll.ScrollableHeight > 0)
+        {
+            WorkspaceScroll.ScrollToVerticalOffset(WorkspaceScroll.VerticalOffset - e.Delta / 120d * 105d);
+            e.Handled = true;
+            return;
+        }
         _smoothScrollTargets[viewer]=target;
         if(!SystemParameters.ClientAreaAnimation){viewer.ScrollToVerticalOffset(target);e.Handled=true;return;}
         viewer.BeginAnimation(AnimatedVerticalOffsetProperty,new DoubleAnimation(current,target,TimeSpan.FromMilliseconds(280)){EasingFunction=new CubicEase{EasingMode=EasingMode.EaseOut}},HandoffBehavior.SnapshotAndReplace);

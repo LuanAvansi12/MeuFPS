@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MeuFPS — Liquid Glass</title>
+<style>
+  :root {
+    color-scheme: dark;
+    font: 16px/1.45 "Segoe UI", system-ui, sans-serif;
+    --ink: #edf4ff;
+    --muted: #b4c3d9;
+    --cyan: #a0e7e4;
+    --surface: #171f2e;
+    --card: #202a39;
+    --edge: #647a94;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body {
+    margin: 0;
+    background: #101621;
+    color: var(--ink);
+    overflow-wrap: anywhere;
+    min-height: 100vh;
+    display: grid;
+    place-items: center;
+    padding: clamp(12px, 4vw, 50px);
+  }
+  .window {
+    width: min(100%, 896px);
+    min-width: 0;
+    background: var(--surface);
+    border: 1px solid var(--edge);
+    border-radius: 24px;
+    box-shadow: 0 24px 64px #070b1366;
+  }
+  .titlebar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    padding: 13px 20px;
+    background: #202a3b;
+    border-bottom: 1px solid #43546d;
+    border-radius: 23px 23px 0 0;
+  }
+  .brand { display: flex; align-items: center; gap: 9px; font-weight: 750; }
+  .mark, .icon {
+    display: grid;
+    place-items: center;
+    color: var(--cyan);
+    background: #233746;
+    flex: none;
+  }
+  .mark { width: 30px; height: 30px; border-radius: 9px; }
+  .simulation { color: var(--muted); font-size: .8125rem; font-weight: 600; }
+  main { padding: 18px clamp(16px, 4vw, 35px) 34px; }
+  button {
+    font: inherit;
+    font-weight: 700;
+    color: inherit;
+    cursor: pointer;
+    min-height: 44px;
+    border: 1px solid transparent;
+  }
+  :focus-visible {
+    outline: 2px solid #adfffa;
+    outline-offset: 3px;
+  }
+  .tabs {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    width: min(100%, 360px);
+    margin: 0 auto 18px;
+    padding: 4px;
+    border: 1px solid #b9cbe0;
+    border-radius: 28px;
+    background: linear-gradient(180deg, #9eb1cd 0%, #45566e 21%, #303d56 63%, #566483 100%);
+    box-shadow: inset 0 1px 2px #f2f8ff88, 0 4px 12px #758cbb45;
+  }
+  .refraction {
+    position: absolute;
+    inset: 1px;
+    width: calc(100% - 2px);
+    height: calc(100% - 2px);
+    border-radius: inherit;
+    overflow: hidden;
+    pointer-events: none;
+    z-index: -1;
+  }
+  .tab {
+    min-width: 0;
+    padding: 5px 6px;
+    border-radius: 22px;
+    background: transparent;
+    color: #f5f8ff;
+    font-size: .9375rem;
+  }
+  .tab:hover { background: #1b283eaa; }
+  .tab[aria-selected="true"] {
+    border-color: #a0e7e499;
+    background: linear-gradient(168deg, #557c87dd, #315260 46%, #395e69);
+    box-shadow: inset 0 1px 2px #c6ffff4a;
+  }
+  .tab:focus-visible { outline-offset: -4px; }
+  .intro {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 18px;
+    margin-bottom: 17px;
+  }
+  h1, h2 { margin: 0; line-height: 1.12; }
+  h1, h2 { font-size: clamp(1.75rem, 5vw, 2.5rem); letter-spacing: -.015em; }
+  p { margin: 5px 0 0; color: var(--muted); }
+  .hud { width: 196px; margin: -12px 10px 0 0; flex: none; color: #a0bfcd; }
+  .hud svg { display: block; width: 100%; }
+  .hud span { display: block; padding: 6px 9px 0; font: 600 .75rem Consolas, monospace; }
+  .cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px; margin: 0; }
+  .cards .wide { grid-column: 1 / -1; }
+  .card {
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 15px;
+    min-height: 73px;
+    border: 1px solid var(--edge);
+    border-radius: 17px;
+    background: var(--card);
+  }
+  .icon { width: 40px; height: 40px; border-radius: 11px; }
+  .card-label, .entry-note { color: var(--muted); font-size: .875rem; font-weight: 650; }
+  .card-value, .entry-title { margin: 0; font-size: 1.125rem; font-weight: 750; line-height: 1.26; }
+  .dot { flex: none; margin-inline: auto 7px; width: 10px; height: 10px; border-radius: 50%; background: #80dfb9; }
+  .actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 6px; margin-top: 40px; }
+  .primary, .secondary { border-radius: 13px; padding: 9px 21px; font-size: .9375rem; }
+  .primary { min-width: min(100%, 182px); background: #86dcd8; border-color: #a7eeea; color: #12272d; }
+  .primary:hover { background: #a1eeea; }
+  .secondary { background: transparent; color: var(--cyan); padding-inline: 15px; }
+  .secondary:hover { background: #253747; }
+  .entries { list-style: none; margin: 0; padding: 0; display: grid; gap: 11px; }
+  .entry-note { display: block; margin-top: 4px; }
+  @media (min-width: 581px) {
+    [role="tabpanel"] { min-height: 326px; }
+  }
+  @media (max-width: 580px) {
+    body { align-items: start; }
+    .hud { display: none; }
+    .cards { grid-template-columns: minmax(0, 1fr); }
+    .actions { margin-top: 24px; }
+  }
+  @media (max-width: 380px) {
+    .titlebar { padding-inline: 16px; }
+    .tab { font-size: .875rem; padding-inline: 3px; }
+    .actions { align-items: stretch; flex-direction: column; }
+  }
+  @media (forced-colors: active) {
+    .tab[aria-selected="true"] { border: 2px solid SelectedItem; }
+    :focus-visible { outline-color: Highlight; }
+  }
+</style>
+</head>
+<body>
+  <div class="window">
+    <header class="titlebar">
+      <div class="brand">
+        <span class="mark" aria-hidden="true">
+          <svg width="21" height="16" viewBox="0 0 21 16" fill="none">
+            <path d="M1 9h5l3-6 3 10 2-4h6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </span>
+        MeuFPS
+      </div>
+      <span class="simulation">Dados simulados</span>
+    </header>
+    <main>
+      <div class="tabs" role="tablist" aria-label="Seções do MeuFPS">
+        <svg class="refraction" viewBox="0 0 360 52" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M-12 34C53 4 103 -9 180 16S291 62 375 13" fill="none" stroke="#b1c5ef" stroke-opacity=".20" stroke-width="17"/>
+          <path d="M-8 28C69 -4 131 0 194 25S299 44 370 10" fill="none" stroke="#c3e4f1" stroke-opacity=".24" stroke-width="7"/>
+          <path d="M211 48c23-3 58 4 92-2" fill="none" stroke="#b9def5" stroke-opacity=".40"/>
+        </svg>
+        <button class="tab" type="button" role="tab" id="tab-overview" aria-selected="true" aria-controls="overview">Visão geral</button>
+        <button class="tab" type="button" role="tab" id="tab-settings" aria-selected="false" aria-controls="settings" tabindex="-1">Ajustes</button>
+        <button class="tab" type="button" role="tab" id="tab-history" aria-selected="false" aria-controls="history" tabindex="-1">Histórico</button>
+      </div>
+
+      <section id="overview" role="tabpanel" aria-labelledby="tab-overview" tabindex="0">
+        <div class="intro">
+          <div>
+            <h1>Painel competitivo</h1>
+            <p>Confira os ajustes do seu PC antes da partida.</p>
+          </div>
+          <div class="hud" aria-hidden="true">
+            <svg viewBox="0 0 196 54" fill="none">
+              <path d="M1 10V1h10m174 0h10v9M1 44v9h10m174 0h10v-9" stroke="#46717d"/>
+              <path d="M13 35h28l13-13 11 16 14-28 12 25h18l10-9 12 9h48" stroke="#426872" stroke-linejoin="round"/>
+            </svg>
+            <span>PERFIL / COMPETITIVO</span>
+          </div>
+        </div>
+        <div class="cards">
+          <div class="card wide">
+            <span class="icon" aria-hidden="true">▶</span>
+            <div><div class="card-label">Modo de Jogo</div><div class="card-value">Ativo</div></div>
+            <span class="dot" aria-hidden="true"></span>
+          </div>
+          <div class="card">
+            <span class="icon" aria-hidden="true">▣</span>
+            <div><div class="card-label">GPU do jogo</div><div class="card-value">Alto desempenho</div></div>
+          </div>
+          <div class="card">
+            <span class="icon" aria-hidden="true">↻</span>
+            <div><div class="card-label">Alterações</div><div class="card-value">Nada pendente</div></div>
+          </div>
+        </div>
+        <div class="actions">
+          <button class="primary" type="button" data-open="settings">Revisar ajustes</button>
+          <button class="secondary" type="button" data-open="history">Ver histórico</button>
+        </div>
+      </section>
+
+      <section id="settings" role="tabpanel" aria-labelledby="tab-settings" tabindex="0" hidden>
+        <div class="intro">
+          <div><h2>Ajustes</h2><p>Estado simulado dos ajustes de jogo.</p></div>
+        </div>
+        <ul class="entries">
+          <li class="card">
+            <span class="icon" aria-hidden="true">▶</span>
+            <div><strong class="entry-title">Modo de Jogo</strong><span class="entry-note">Ativo na simulação.</span></div>
+          </li>
+          <li class="card">
+            <span class="icon" aria-hidden="true">▣</span>
+            <div><strong class="entry-title">GPU do jogo</strong><span class="entry-note">Preferência simulada de alto desempenho.</span></div>
+          </li>
+        </ul>
+      </section>
+
+      <section id="history" role="tabpanel" aria-labelledby="tab-history" tabindex="0" hidden>
+        <div class="intro">
+          <div><h2>Histórico</h2><p>Exemplos de atividades simuladas.</p></div>
+        </div>
+        <ul class="entries">
+          <li class="card">
+            <span class="icon" aria-hidden="true">↻</span>
+            <div><strong class="entry-title">Diagnóstico concluído</strong><span class="entry-note">Nenhuma alteração pendente na simulação.</span></div>
+          </li>
+          <li class="card">
+            <span class="icon" aria-hidden="true">▣</span>
+            <div><strong class="entry-title">Preferência de GPU revisada</strong><span class="entry-note">Alto desempenho exibido no perfil simulado.</span></div>
+          </li>
+        </ul>
+      </section>
+    </main>
+  </div>
+<script>
+  const tabs = [...document.querySelectorAll('[role="tab"]')];
+
+  function selectTab(tab) {
+    for (const item of tabs) {
+      const selected = item === tab;
+      item.setAttribute('aria-selected', String(selected));
+      item.tabIndex = selected ? 0 : -1;
+      document.getElementById(item.getAttribute('aria-controls')).hidden = !selected;
+    }
+    tab.focus();
+  }
+
+  for (const [index, tab] of tabs.entries()) {
+    tab.addEventListener('click', () => selectTab(tab));
+    tab.addEventListener('keydown', (event) => {
+      const destinations = {
+        ArrowLeft: (index + tabs.length - 1) % tabs.length,
+        ArrowRight: (index + 1) % tabs.length,
+        Home: 0,
+        End: tabs.length - 1
+      };
+      if (!Object.hasOwn(destinations, event.key)) return;
+      event.preventDefault();
+      selectTab(tabs[destinations[event.key]]);
+    });
+  }
+
+  for (const shortcut of document.querySelectorAll('[data-open]')) {
+    shortcut.addEventListener('click', () => {
+      selectTab(document.getElementById('tab-' + shortcut.dataset.open));
+    });
+  }
+</script>
+</body>
+</html>

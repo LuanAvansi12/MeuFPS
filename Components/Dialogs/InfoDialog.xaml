@@ -6,8 +6,8 @@
              Opacity="0"
              Focusable="True">
   <Grid Background="#C000060A">
-    <Border Width="610"
-            Background="#FF0B1821"
+    <Border MaxWidth="610" Margin="16"
+            Background="{StaticResource PanelAltBrush}"
             BorderBrush="{StaticResource BorderBrush}"
             BorderThickness="1"
             CornerRadius="20"
@@ -30,7 +30,7 @@
           <Button Grid.Column="1" Style="{StaticResource IconButton}" Click="CloseClicked" AutomationProperties.Name="Fechar detalhes"><ui:ThinIcon Kind="Close"/></Button>
         </Grid>
         <TextBlock x:Name="DescriptionText" Grid.Row="1" Foreground="{StaticResource MutedBrush}" FontSize="15" LineHeight="22" TextWrapping="Wrap" Margin="0,20,0,0"/>
-        <Border Grid.Row="2" Background="#FF0A141B" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="12" Padding="16" Margin="0,18,0,0">
+        <Border Grid.Row="2" Background="{StaticResource WindowBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="12" Padding="16" Margin="0,18,0,0">
           <StackPanel>
             <TextBlock Text="O que será alterado" Foreground="{StaticResource AccentBrush}" FontSize="{StaticResource TypeCaption}" FontWeight="Medium"/>
             <TextBlock x:Name="TechnicalText" FontSize="{StaticResource TypeBody}" LineHeight="20" TextWrapping="Wrap" Margin="0,8,0,0"/>
