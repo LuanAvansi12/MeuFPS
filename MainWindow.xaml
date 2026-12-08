@@ -48,8 +48,8 @@
                 <Button MinHeight="48" Margin="0,0,8,8" Click="RestoreAllClicked" Style="{StaticResource SecondaryButton}" ToolTip="Restaurar tudo" AutomationProperties.Name="Restaurar tudo" Padding="11,8"><ui:ThinIcon Kind="Refresh"/></Button>
               </WrapPanel>
               <Border Grid.Row="2" PreviewMouseWheel="SmoothScrollPreviewMouseWheel">
-                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                  <StackPanel>
+                <ScrollViewer x:Name="AdjustmentsScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                  <StackPanel Width="{Binding ViewportWidth, ElementName=AdjustmentsScroll}" MaxWidth="840" HorizontalAlignment="Left">
                     <Border Style="{StaticResource TweakCardStyle}" Margin="3,4">
                       <Grid>
                         <Grid.ColumnDefinitions><ColumnDefinition Width="44"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
@@ -68,7 +68,47 @@
                         </StackPanel>
                       </Grid>
                     </Border>
-              <ListView x:Name="TweaksList" Background="Transparent" BorderThickness="0" ItemsSource="{Binding Tweaks}" ScrollViewer.VerticalScrollBarVisibility="Disabled" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.CanContentScroll="False"><ListView.ItemTemplate><DataTemplate><Border Style="{StaticResource TweakCardStyle}"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="44"/><ColumnDefinition Width="*"/><ColumnDefinition Width="135"/><ColumnDefinition Width="66"/><ColumnDefinition Width="42"/></Grid.ColumnDefinitions><ui:ThinIcon Foreground="{StaticResource AccentStrongBrush}" VerticalAlignment="Top" HorizontalAlignment="Left" Margin="2,0,0,0" Width="{StaticResource IconProminentSize}" Height="{StaticResource IconProminentSize}" Kind="{Binding IconGlyph}"/><StackPanel Grid.Column="1"><TextBlock Text="{Binding Name}" TextWrapping="Wrap" FontSize="{StaticResource TypeBodyEmphasis}" FontWeight="SemiBold"/><TextBlock Text="{Binding Description}" Foreground="{StaticResource MutedBrush}" FontSize="12" TextWrapping="Wrap" Margin="0,5,18,0"/><TextBlock Text="{Binding ImpactLabel}" TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" FontSize="{StaticResource TypeCaption}" FontWeight="SemiBold" Margin="0,6,0,0"/></StackPanel><StackPanel Grid.Column="2" VerticalAlignment="Top"><TextBlock Text="Estado atual" Style="{StaticResource MetricLabel}"/><TextBlock Text="{Binding CurrentState}" TextWrapping="Wrap" FontSize="12" FontWeight="SemiBold" Margin="0,4,0,0"/></StackPanel><CheckBox Grid.Column="3" Style="{StaticResource ToggleSwitch}" IsChecked="{Binding IsEnabled}" IsEnabled="{Binding IsImplemented}" Click="TweakClicked" Tag="{Binding}" HorizontalAlignment="Center" VerticalAlignment="Top"/><Button Grid.Column="4" Style="{StaticResource IconButton}" Click="TweakInfoClicked" Tag="{Binding}" Margin="2,0" VerticalAlignment="Top"><ui:ThinIcon Kind="Info"/></Button></Grid></Border></DataTemplate></ListView.ItemTemplate></ListView>
+                    <ListView x:Name="TweaksList" Background="Transparent" BorderThickness="0"
+                              ItemsSource="{Binding Tweaks}" ScrollViewer.VerticalScrollBarVisibility="Disabled"
+                              ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.CanContentScroll="False">
+                      <ListView.ItemTemplate>
+                        <DataTemplate>
+                          <Border Style="{StaticResource TweakCardStyle}">
+                            <Grid>
+                              <Grid.ColumnDefinitions><ColumnDefinition Width="44"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                              <ui:ThinIcon Kind="{Binding IconGlyph}" Foreground="{StaticResource AccentStrongBrush}"
+                                           Width="{StaticResource IconProminentSize}" Height="{StaticResource IconProminentSize}"
+                                           HorizontalAlignment="Left" VerticalAlignment="Top" Margin="2,0,0,0"/>
+                              <Grid x:Name="TweakContent" Grid.Column="1">
+                                <WrapPanel VerticalAlignment="Center">
+                                  <StackPanel Width="{Binding ActualWidth, ElementName=TweakContent}" MaxWidth="480">
+                                    <TextBlock Text="{Binding Name}" TextWrapping="Wrap"
+                                               FontSize="{StaticResource TypeBodyEmphasis}" FontWeight="SemiBold"/>
+                                    <TextBlock Text="{Binding Description}" TextWrapping="Wrap" Margin="0,4,8,0"
+                                               Foreground="{StaticResource MutedBrush}" FontSize="{StaticResource TypeCaption}"/>
+                                    <TextBlock Text="{Binding ImpactLabel}" TextWrapping="Wrap" Margin="0,4,8,0"
+                                               Foreground="{StaticResource MutedBrush}" FontSize="{StaticResource TypeCaption}" FontWeight="SemiBold"/>
+                                  </StackPanel>
+                                  <Grid Margin="0,6,0,0" VerticalAlignment="Center">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="124"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                    <StackPanel VerticalAlignment="Center" Margin="0,0,8,0">
+                                      <TextBlock Text="Estado atual" Style="{StaticResource MetricLabel}"/>
+                                      <TextBlock Text="{Binding CurrentState}" TextWrapping="Wrap" FontSize="{StaticResource TypeCaption}" FontWeight="SemiBold"/>
+                                    </StackPanel>
+                                    <CheckBox Grid.Column="1" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="{Binding Name}"
+                                              IsChecked="{Binding IsEnabled}" IsEnabled="{Binding IsImplemented}" Click="TweakClicked"
+                                              Tag="{Binding}" VerticalAlignment="Center"/>
+                                    <Button Grid.Column="2" Style="{StaticResource IconButton}" Click="TweakInfoClicked" Tag="{Binding}" Margin="2,0">
+                                      <ui:ThinIcon Kind="Info"/>
+                                    </Button>
+                                  </Grid>
+                                </WrapPanel>
+                              </Grid>
+                            </Grid>
+                          </Border>
+                        </DataTemplate>
+                      </ListView.ItemTemplate>
+                    </ListView>
                   </StackPanel>
                 </ScrollViewer>
               </Border>
@@ -112,14 +152,28 @@
 
         <Border x:Name="MonitorRail" Grid.Column="1" Margin="12,0,0,0" Background="{StaticResource PanelBrush}"
                 BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="18" Padding="14">
+          <Border.Resources>
+            <Style x:Key="RailHeaderButton" TargetType="Button" BasedOn="{StaticResource SecondaryButton}">
+              <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+              <Setter Property="BorderThickness" Value="2"/>
+              <Setter Property="Padding" Value="11,8"/>
+            </Style>
+            <Style x:Key="RailHeaderChevron" TargetType="ui:ThinIcon" BasedOn="{StaticResource {x:Type ui:ThinIcon}}">
+              <Setter Property="Width" Value="{StaticResource IconCompactSize}"/>
+              <Setter Property="Height" Value="{StaticResource IconCompactSize}"/>
+              <Setter Property="HorizontalAlignment" Value="Center"/>
+              <Setter Property="VerticalAlignment" Value="Center"/>
+              <Setter Property="Foreground" Value="{StaticResource AccentStrongBrush}"/>
+            </Style>
+          </Border.Resources>
           <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
           <Grid>
             <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-            <Button HorizontalContentAlignment="Stretch" x:Name="MonitoringAccordionButton" Grid.Row="0" Style="{StaticResource SecondaryButton}" Click="MonitoringAccordionClicked" Margin="0,0,0,7" Padding="12,9">
-              <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><StackPanel><TextBlock Text="Monitoramento em tempo real" TextWrapping="Wrap" FontSize="16" FontWeight="SemiBold"/><TextBlock Text="CPU, GPU, memória e processos" TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" FontSize="{StaticResource TypeCaption}"/></StackPanel><ui:ThinIcon x:Name="MonitoringAccordionChevron" Grid.Column="1" Foreground="{StaticResource AccentStrongBrush}" VerticalAlignment="Center" Kind="ChevronUp"/></Grid>
+            <Button x:Name="MonitoringAccordionButton" Grid.Row="0" Style="{StaticResource RailHeaderButton}" Click="MonitoringAccordionClicked" Margin="0,0,0,7">
+              <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="24"/></Grid.ColumnDefinitions><StackPanel Margin="0,0,8,0"><TextBlock Text="Monitoramento em tempo real" TextWrapping="Wrap" FontSize="16" FontWeight="SemiBold"/><TextBlock Text="CPU, GPU, memória e processos" TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" FontSize="{StaticResource TypeCaption}"/></StackPanel><ui:ThinIcon x:Name="MonitoringAccordionChevron" Grid.Column="1" Style="{StaticResource RailHeaderChevron}" Kind="ChevronUp"/></Grid>
             </Button>
-            <Button HorizontalContentAlignment="Stretch" x:Name="StorageAccordionButton" Grid.Row="1" Style="{StaticResource SecondaryButton}" Click="StorageAccordionClicked" Opacity="0.72" Margin="0,0,0,8" Padding="12,9">
-              <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><StackPanel><TextBlock Text="Armazenamento" FontSize="16" FontWeight="SemiBold"/><TextBlock Text="Capacidade e espaço livre dos discos" TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" FontSize="{StaticResource TypeCaption}"/></StackPanel><ui:ThinIcon x:Name="StorageAccordionChevron" Grid.Column="1" Foreground="{StaticResource AccentStrongBrush}" VerticalAlignment="Center" Kind="ChevronDown"/></Grid>
+            <Button x:Name="StorageAccordionButton" Grid.Row="1" Style="{StaticResource RailHeaderButton}" Click="StorageAccordionClicked" Opacity="0.72" Margin="0,0,0,8">
+              <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="24"/></Grid.ColumnDefinitions><StackPanel Margin="0,0,8,0"><TextBlock Text="Armazenamento" FontSize="16" FontWeight="SemiBold"/><TextBlock Text="Capacidade e espaço livre dos discos" TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" FontSize="{StaticResource TypeCaption}"/></StackPanel><ui:ThinIcon x:Name="StorageAccordionChevron" Grid.Column="1" Style="{StaticResource RailHeaderChevron}" Kind="ChevronDown"/></Grid>
             </Button>
 
             <StackPanel x:Name="TelemetryPanel" Grid.Row="2">
