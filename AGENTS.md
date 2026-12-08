@@ -18,6 +18,12 @@ Leia `README.md`, estas instruções e o estado do repositório antes de trabalh
 - Preserve contraste, foco visível, estados selecionado, desabilitado e de erro. Evite elementos decorativos sem função e textos que repitam rótulos.
 - Operações demoradas devem seguir os padrões assíncronos já usados pela aplicação, sem bloquear a interface.
 
+## Distribuição comercial
+
+- Verifique e registre origem, licença, compatibilidade com uso comercial e obrigações de redistribuição de dependências e recursos de terceiros, incluindo fontes, ícones, imagens e código. Se os termos forem incertos, sinalize o item para revisão antes de incorporá-lo ou distribuí-lo.
+- Use nomes de terceiros apenas para identificar produtos ou orientar o usuário, sem sugerir parceria, certificação ou endosso. Evite alegações de ganhos de FPS ou compatibilidade sem verificação.
+- Registre decisões pendentes sobre licenças, marcas, privacidade e alegações de desempenho para revisão antes de uma publicação comercial. O registro não inclui redigir termos de uso, declarar conformidade jurídica ou publicar o aplicativo.
+
 ## Validação
 
 Revise o diff antes da entrega. Execute apenas as verificações proporcionais à alteração. Para mudanças de XAML ou estilos, confira o resultado renderizado quando o ambiente permitir e registre limitações reais de validação.

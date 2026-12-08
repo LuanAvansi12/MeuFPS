@@ -631,6 +631,48 @@ public partial class MainWindow : Window
         finally { item.IsBusy = false; }
     }
 
+    private void ChooseGameGpuExecutableClicked(object sender, RoutedEventArgs e)
+    {
+        var picker = new OpenFileDialog
+        {
+            Title = "Selecionar o executável do jogo",
+            Filter = "Executáveis (*.exe)|*.exe",
+            CheckFileExists = true,
+            ValidateNames = true
+        };
+        if (picker.ShowDialog(this) != true) return;
+
+        if (!string.Equals(Path.GetExtension(picker.FileName), ".exe", StringComparison.OrdinalIgnoreCase))
+        {
+            GameGpuFeedback.Text = "Selecione um arquivo com extensão .exe.";
+            GameGpuFeedback.Visibility = Visibility.Visible;
+            return;
+        }
+
+        GameGpuExecutableText.Text = $"Executável selecionado: {picker.FileName}";
+        GameGpuExecutableText.Visibility = Visibility.Visible;
+        GameGpuInstructions.Visibility = Visibility.Visible;
+        OpenGameGraphicsButton.Visibility = Visibility.Visible;
+        GameGpuFeedback.Visibility = Visibility.Collapsed;
+        OpenGameGraphicsButton.Focus();
+    }
+
+    private void OpenGameGraphicsClicked(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            using var settings = Process.Start(new ProcessStartInfo("ms-settings:display-advancedgraphics") { UseShellExecute = true });
+            GameGpuFeedback.Visibility = Visibility.Collapsed;
+            Status("Solicitada a abertura de Gráficos. A preferência é salva por você no Windows.");
+        }
+        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException or NotSupportedException)
+        {
+            GameGpuFeedback.Text = "Não foi possível abrir Gráficos. Siga o caminho manual acima nas Configurações do Windows.";
+            GameGpuFeedback.Visibility = Visibility.Visible;
+            GameGpuFeedback.BringIntoView();
+        }
+    }
+
     private void OpenCleanupSystemTool(CleanupKind kind)
     {
         try
