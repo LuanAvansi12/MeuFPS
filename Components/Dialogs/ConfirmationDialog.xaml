@@ -1,0 +1,35 @@
+<UserControl x:Class="MeuFPS.Components.Dialogs.ConfirmationDialog"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="clr-namespace:MeuFPS.Components"
+             Visibility="Collapsed"
+             Opacity="0"
+             Focusable="True">
+  <Grid Background="#C000060A">
+    <Border Width="500"
+            Background="#FF0B1821"
+            BorderBrush="{StaticResource BorderBrush}"
+            BorderThickness="1"
+            CornerRadius="20"
+            Padding="26"
+            HorizontalAlignment="Center"
+            VerticalAlignment="Center">
+      <Grid>
+        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+        <Grid>
+          <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+          <StackPanel>
+            <TextBlock x:Name="EyebrowText" Foreground="{StaticResource AccentBrush}" FontSize="{StaticResource TypeCaption}" FontWeight="Medium"/>
+            <TextBlock x:Name="TitleText" FontSize="{StaticResource TypeDialogTitle}" FontWeight="SemiBold" Margin="0,4,0,0"/>
+          </StackPanel>
+          <Button Grid.Column="1" Style="{StaticResource IconButton}" Click="CancelClicked" AutomationProperties.Name="Cancelar"><ui:ThinIcon Kind="Close"/></Button>
+        </Grid>
+        <TextBlock x:Name="MessageText" Grid.Row="1" Foreground="{StaticResource MutedBrush}" FontSize="15" LineHeight="22" TextWrapping="Wrap" Margin="0,22,0,18"/>
+        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right">
+          <Button Content="Cancelar" Click="CancelClicked" Style="{StaticResource SecondaryButton}"/>
+          <Button x:Name="ConfirmButton" Click="ConfirmClicked" Style="{StaticResource DangerButton}"/>
+        </StackPanel>
+      </Grid>
+    </Border>
+  </Grid>
+</UserControl>

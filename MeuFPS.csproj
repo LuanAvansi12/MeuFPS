@@ -1,0 +1,34 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>MeuFPS</AssemblyName>
+    <RootNamespace>MeuFPS</RootNamespace>
+    <ApplicationIcon>Assets\MeuFPS-pulse.ico</ApplicationIcon>
+    <!-- Destino permanente: todas as builds do aplicativo atualizam este executável. -->
+    <OutputPath>bin\IconCenteredV3\</OutputPath>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <AppendRuntimeIdentifierToOutputPath>false</AppendRuntimeIdentifierToOutputPath>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Remove="tests\**\*.cs" />
+    <Compile Remove="tools\**\*.cs" />
+    <Resource Include="Assets\MeuFPS.ico" />
+    <Resource Include="Assets\MeuFPS-noir.ico" />
+    <Resource Include="Assets\MeuFPS-pulse.ico" />
+    <Resource Include="Assets\MeuFPS-icon.png" />
+    <Resource Include="Assets\MeuFPS-icon-noir.png" />
+    <Resource Include="Assets\MeuFPS-icon-pulse.png" />
+    <Resource Include="Assets\HaloBackground.png" />
+    <Resource Include="Assets\TacticalGoldBackground.png" />
+    <Resource Include="Assets\RainyMegacity.png" />
+    <Resource Include="Assets\Fonts\Inter-Regular.ttf" />
+    <Resource Include="Assets\Fonts\Inter-Medium.ttf" />
+    <Resource Include="Assets\Fonts\Inter-SemiBold.ttf" />
+    <Resource Include="Assets\Fonts\Inter-Bold.ttf" />
+    <None Include="Assets\Fonts\LICENSE-Inter.txt" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

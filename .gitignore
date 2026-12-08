@@ -1,0 +1,14 @@
+bin/
+obj/
+.dotnet*/
+.appdata/
+.profile/
+.playwright-cli/
+.taste-skill/
+NuGet/
+output/
+MeuFPS/
+*.user
+*.lnk
+*.log
+.env*

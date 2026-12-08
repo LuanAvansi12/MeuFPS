@@ -1,0 +1,45 @@
+<UserControl x:Class="MeuFPS.Components.Dialogs.DeveloperDialog"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="clr-namespace:MeuFPS.Components"
+             Visibility="Collapsed"
+             Opacity="0"
+             Focusable="True">
+  <Grid x:Name="Overlay" Background="#D0040A0E" MouseLeftButtonDown="BackdropClicked">
+    <Border x:Name="Panel" Width="720" MaxWidth="720" Background="#FF0B1821" BorderBrush="#7B79AFC2" BorderThickness="1" CornerRadius="22" Padding="28" HorizontalAlignment="Center" VerticalAlignment="Center" SnapsToDevicePixels="True" UseLayoutRounding="True" TextOptions.TextFormattingMode="Display" TextOptions.TextRenderingMode="ClearType" TextOptions.TextHintingMode="Fixed">
+      <Border.RenderTransform><TranslateTransform Y="0"/></Border.RenderTransform>
+      <Grid>
+        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+        <Grid>
+          <Grid.ColumnDefinitions><ColumnDefinition Width="92"/><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+          <Border Width="76" Height="76" CornerRadius="20" Background="#E10A171F" BorderBrush="{StaticResource AccentBrush}" BorderThickness="1" Padding="8" HorizontalAlignment="Left"><Image Source="/MeuFPS;component/Assets/MeuFPS-icon-pulse.png"/></Border>
+          <StackPanel Grid.Column="1" VerticalAlignment="Center">
+            <TextBlock Text="Criado e desenvolvido por" Foreground="{StaticResource AccentBrush}" FontSize="{StaticResource TypeCaption}" FontWeight="Medium"/>
+            <TextBlock Text="Magnatta dos Cortes" FontSize="{StaticResource TypePageTitle}" FontWeight="SemiBold" Margin="0,4,0,0"/>
+            <TextBlock Text="@MagnattaDosCortes  •  criador do MeuFPS" Foreground="{StaticResource MutedBrush}" FontSize="{StaticResource TypeBody}" Margin="0,5,0,0"/>
+          </StackPanel>
+          <Button Grid.Column="2" Style="{StaticResource IconButton}" Click="CloseClicked" ToolTip="Fechar" AutomationProperties.Name="Fechar informações do desenvolvedor"><ui:ThinIcon Kind="Close"/></Button>
+        </Grid>
+        <TextBlock Grid.Row="1" Text="O MeuFPS nasceu como uma central pessoal para entender o Windows, aplicar ajustes com segurança e preparar o computador para jogar sem prometer ganhos que não foram medidos." Foreground="{StaticResource MutedBrush}" FontSize="15" LineHeight="22" TextWrapping="Wrap" Margin="0,24,0,20"/>
+        <Border Grid.Row="2" Background="#C909151C" BorderBrush="{StaticResource BorderQuietBrush}" BorderThickness="1" CornerRadius="14" Padding="0,16">
+          <Grid>
+            <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="1"/><ColumnDefinition/><ColumnDefinition Width="1"/><ColumnDefinition/></Grid.ColumnDefinitions>
+            <StackPanel Margin="18,0"><TextBlock Text="Projeto" Foreground="{StaticResource FaintBrush}" FontSize="{StaticResource TypeCaption}"/><TextBlock Text="Pessoal e local" FontSize="{StaticResource TypeBody}" FontWeight="SemiBold" Margin="0,5,0,0"/><TextBlock Text="Sem publicação automática" Foreground="{StaticResource MutedBrush}" FontSize="{StaticResource TypeCaption}" Margin="0,3,0,0"/></StackPanel>
+            <Border Grid.Column="1" Background="#394D6A75"/>
+            <StackPanel Grid.Column="2" Margin="18,0"><TextBlock Text="Tecnologia" Foreground="{StaticResource FaintBrush}" FontSize="{StaticResource TypeCaption}"/><TextBlock Text="C# e WPF" FontSize="{StaticResource TypeBody}" FontWeight="SemiBold" Margin="0,5,0,0"/><TextBlock Text="Construído para Windows" Foreground="{StaticResource MutedBrush}" FontSize="{StaticResource TypeCaption}" Margin="0,3,0,0"/></StackPanel>
+            <Border Grid.Column="3" Background="#394D6A75"/>
+            <StackPanel Grid.Column="4" Margin="18,0"><TextBlock Text="Princípio" Foreground="{StaticResource FaintBrush}" FontSize="{StaticResource TypeCaption}"/><TextBlock Text="Controle e transparência" FontSize="{StaticResource TypeBody}" FontWeight="SemiBold" Margin="0,5,0,0"/><TextBlock Text="Backup antes de alterações" Foreground="{StaticResource MutedBrush}" FontSize="{StaticResource TypeCaption}" Margin="0,3,0,0"/></StackPanel>
+          </Grid>
+        </Border>
+        <Grid Grid.Row="3" Margin="0,22,0,0">
+          <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+          <StackPanel VerticalAlignment="Center"><TextBlock Text="MeuFPS  •  versão 0.6" FontWeight="SemiBold"/><TextBlock Text="© 2026 Magnatta dos Cortes. Uso pessoal." Foreground="{StaticResource FaintBrush}" FontSize="{StaticResource TypeCaption}" Margin="0,4,0,0"/></StackPanel>
+          <StackPanel Grid.Column="1" Orientation="Horizontal">
+            <Button Click="CopyHandleClicked" Style="{StaticResource SecondaryButton}"><StackPanel Orientation="Horizontal"><ui:ThinIcon Margin="0,0,8,0" Kind="Copy"/><TextBlock x:Name="CopyFeedbackText" Text="Copiar identificação"/></StackPanel></Button>
+            <Button Content="Voltar ao MeuFPS" Click="CloseClicked" Style="{StaticResource SoftPrimaryButton}"/>
+          </StackPanel>
+        </Grid>
+      </Grid>
+    </Border>
+  </Grid>
+</UserControl>
