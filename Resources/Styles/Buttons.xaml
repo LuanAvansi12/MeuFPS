@@ -8,9 +8,9 @@
     <Setter Property="TextOptions.TextHintingMode" Value="Fixed"/>
     <Setter Property="UseLayoutRounding" Value="True"/>
     <Setter Property="SnapsToDevicePixels" Value="True"/>
-    <Setter Property="Foreground" Value="#071017"/>
+    <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
     <Setter Property="Background" Value="{StaticResource PrimaryActionBrush}"/>
-    <Setter Property="BorderBrush" Value="#86DCD8"/>
+    <Setter Property="BorderBrush" Value="{StaticResource AccentBrush}"/>
     <Setter Property="BorderThickness" Value="0"/>
     <Setter Property="Padding" Value="16,10"/>
     <Setter Property="Margin" Value="5"/>
@@ -25,10 +25,16 @@
             <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center" TextElement.Foreground="{TemplateBinding Foreground}"/>
           </Border>
           <ControlTemplate.Triggers>
-            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Surface" Property="BorderBrush" Value="#A8D8E5"/><Setter TargetName="Surface" Property="Opacity" Value="0.96"/></Trigger>
+            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Surface" Property="BorderBrush" Value="{StaticResource AccentStrongBrush}"/><Setter TargetName="Surface" Property="Opacity" Value="0.96"/></Trigger>
             <Trigger Property="IsPressed" Value="True"><Setter TargetName="Surface" Property="Opacity" Value="0.72"/></Trigger>
-            <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Surface" Property="BorderThickness" Value="2"/><Setter TargetName="Surface" Property="BorderBrush" Value="#D8F3FA"/></Trigger>
+            <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Surface" Property="BorderThickness" Value="2"/><Setter TargetName="Surface" Property="BorderBrush" Value="{StaticResource AccentStrongBrush}"/></Trigger>
             <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Surface" Property="Opacity" Value="0.42"/><Setter Property="Cursor" Value="Arrow"/></Trigger>
+            <MultiTrigger>
+              <MultiTrigger.Conditions><Condition Property="IsEnabled" Value="False"/><Condition Property="Tag" Value="AllTweaksActive"/></MultiTrigger.Conditions>
+              <Setter TargetName="Surface" Property="Background" Value="{StaticResource SuccessSurfaceBrush}"/>
+              <Setter TargetName="Surface" Property="BorderBrush" Value="{StaticResource SuccessBorderBrush}"/>
+              <Setter TargetName="Surface" Property="Opacity" Value="1"/>
+            </MultiTrigger>
           </ControlTemplate.Triggers>
         </ControlTemplate>
       </Setter.Value>
@@ -42,10 +48,10 @@
     <Setter Property="BorderThickness" Value="1"/>
   </Style>
   <Style x:Key="SoftPrimaryButton" TargetType="Button" BasedOn="{StaticResource SecondaryButton}">
-    <Setter Property="Background" Value="#284655"/><Setter Property="Foreground" Value="{StaticResource TextBrush}"/><Setter Property="BorderBrush" Value="{StaticResource AccentBrush}"/>
+    <Setter Property="Background" Value="{StaticResource PrimaryActionBrush}"/><Setter Property="Foreground" Value="{StaticResource TextBrush}"/><Setter Property="BorderBrush" Value="{StaticResource AccentBrush}"/>
   </Style>
   <Style x:Key="DangerButton" TargetType="Button" BasedOn="{StaticResource SecondaryButton}">
-    <Setter Property="Background" Value="#B53B2026"/><Setter Property="BorderBrush" Value="#8BE28C7A"/><Setter Property="Foreground" Value="#FFE2D9"/>
+    <Setter Property="Background" Value="{StaticResource DangerSurfaceBrush}"/><Setter Property="BorderBrush" Value="{StaticResource DangerBrush}"/><Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
   </Style>
   <Style x:Key="IconButton" TargetType="Button" BasedOn="{StaticResource SecondaryButton}">
     <Setter Property="Width" Value="38"/><Setter Property="Height" Value="38"/><Setter Property="MinHeight" Value="38"/><Setter Property="Padding" Value="0"/><Setter Property="Margin" Value="8,0,0,0"/><Setter Property="ToolTip" Value="Ver detalhes"/><Setter Property="AutomationProperties.Name" Value="Ver detalhes"/>
@@ -53,11 +59,11 @@
 
   <Style x:Key="CaptionButton" TargetType="Button">
     <Setter Property="FontFamily" Value="{StaticResource AppFontFamily}"/><Setter Property="Width" Value="44"/><Setter Property="Height" Value="40"/><Setter Property="MinHeight" Value="40"/><Setter Property="Margin" Value="1,0"/><Setter Property="Padding" Value="0"/><Setter Property="Background" Value="Transparent"/><Setter Property="Foreground" Value="{StaticResource TextBrush}"/><Setter Property="BorderThickness" Value="0"/><Setter Property="Cursor" Value="Hand"/>
-    <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button"><Border x:Name="CaptionSurface" Background="{TemplateBinding Background}" CornerRadius="8"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" TextElement.Foreground="{TemplateBinding Foreground}"/></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="CaptionSurface" Property="Background" Value="#34455B"/></Trigger><MultiTrigger><MultiTrigger.Conditions><Condition Property="IsMouseOver" Value="True"/><Condition Property="Tag" Value="Close"/></MultiTrigger.Conditions><Setter TargetName="CaptionSurface" Property="Background" Value="#B961382E"/></MultiTrigger><Trigger Property="IsPressed" Value="True"><Setter TargetName="CaptionSurface" Property="Opacity" Value="0.6"/></Trigger><Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="CaptionSurface" Property="BorderBrush" Value="{StaticResource AccentStrongBrush}"/><Setter TargetName="CaptionSurface" Property="BorderThickness" Value="1"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
+    <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button"><Border x:Name="CaptionSurface" Background="{TemplateBinding Background}" CornerRadius="8"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" TextElement.Foreground="{TemplateBinding Foreground}"/></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="CaptionSurface" Property="Background" Value="{StaticResource HoverBrush}"/></Trigger><MultiTrigger><MultiTrigger.Conditions><Condition Property="IsMouseOver" Value="True"/><Condition Property="Tag" Value="Close"/></MultiTrigger.Conditions><Setter TargetName="CaptionSurface" Property="Background" Value="{StaticResource DangerSurfaceBrush}"/></MultiTrigger><Trigger Property="IsPressed" Value="True"><Setter TargetName="CaptionSurface" Property="Opacity" Value="0.6"/></Trigger><Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="CaptionSurface" Property="BorderBrush" Value="{StaticResource AccentStrongBrush}"/><Setter TargetName="CaptionSurface" Property="BorderThickness" Value="1"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
   </Style>
 
   <Style x:Key="HeaderBrandButton" TargetType="Button">
     <Setter Property="Background" Value="Transparent"/><Setter Property="Foreground" Value="{StaticResource TextBrush}"/><Setter Property="BorderThickness" Value="0"/><Setter Property="Padding" Value="9,5"/><Setter Property="Margin" Value="9,0,4,0"/><Setter Property="MinHeight" Value="42"/><Setter Property="Cursor" Value="Hand"/><Setter Property="HorizontalContentAlignment" Value="Left"/><Setter Property="ToolTip" Value="Conhecer o desenvolvedor"/>
-    <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button"><Border x:Name="Surface" Background="{TemplateBinding Background}" BorderBrush="Transparent" BorderThickness="1" CornerRadius="10" Padding="{TemplateBinding Padding}"><ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center"/></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Surface" Property="Background" Value="#68172A34"/><Setter TargetName="Surface" Property="BorderBrush" Value="#4F79AFC2"/></Trigger><Trigger Property="IsPressed" Value="True"><Setter TargetName="Surface" Property="Background" Value="#A41A3440"/></Trigger><Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Surface" Property="BorderBrush" Value="{StaticResource AccentStrongBrush}"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
+    <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button"><Border x:Name="Surface" Background="{TemplateBinding Background}" BorderBrush="Transparent" BorderThickness="1" CornerRadius="10" Padding="{TemplateBinding Padding}"><ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center"/></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Surface" Property="Background" Value="{StaticResource HoverBrush}"/><Setter TargetName="Surface" Property="BorderBrush" Value="{StaticResource VioletEdgeBrush}"/></Trigger><Trigger Property="IsPressed" Value="True"><Setter TargetName="Surface" Property="Background" Value="{StaticResource ControlBrush}"/></Trigger><Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Surface" Property="BorderBrush" Value="{StaticResource AccentStrongBrush}"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
   </Style>
 </ResourceDictionary>

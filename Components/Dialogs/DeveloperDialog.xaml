@@ -5,14 +5,14 @@
              Visibility="Collapsed"
              Opacity="0"
              Focusable="True">
-  <Grid x:Name="Overlay" Background="#D0040A0E" MouseLeftButtonDown="BackdropClicked">
-    <Border x:Name="Panel" MaxWidth="720" Margin="16" Background="{StaticResource PanelAltBrush}" BorderBrush="#7B79AFC2" BorderThickness="1" CornerRadius="22" Padding="28" HorizontalAlignment="Center" VerticalAlignment="Center" SnapsToDevicePixels="True" UseLayoutRounding="True" TextOptions.TextFormattingMode="Display" TextOptions.TextRenderingMode="ClearType" TextOptions.TextHintingMode="Fixed">
+  <Grid x:Name="Overlay" Background="{StaticResource BackdropBrush}" MouseLeftButtonDown="BackdropClicked">
+    <Border x:Name="Panel" MaxWidth="720" Margin="16" Background="{StaticResource PanelAltBrush}" BorderBrush="{StaticResource VioletEdgeBrush}" BorderThickness="1" CornerRadius="22" Padding="28" HorizontalAlignment="Center" VerticalAlignment="Center" SnapsToDevicePixels="True" UseLayoutRounding="True" TextOptions.TextFormattingMode="Display" TextOptions.TextRenderingMode="ClearType" TextOptions.TextHintingMode="Fixed">
       <Border.RenderTransform><TranslateTransform Y="0"/></Border.RenderTransform>
       <Grid>
         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
         <Grid>
           <Grid.ColumnDefinitions><ColumnDefinition Width="92"/><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-          <Border Width="76" Height="76" CornerRadius="20" Background="#E10A171F" BorderBrush="{StaticResource AccentBrush}" BorderThickness="1" Padding="8" HorizontalAlignment="Left"><Image Source="/MeuFPS;component/Assets/MeuFPS-icon-pulse.png"/></Border>
+          <Border Width="76" Height="76" CornerRadius="20" Background="{StaticResource ControlBrush}" BorderBrush="{StaticResource AccentBrush}" BorderThickness="1" Padding="8" HorizontalAlignment="Left"><Image Source="/MeuFPS;component/Assets/MeuFPS-icon-pulse.png"/></Border>
           <StackPanel Grid.Column="1" VerticalAlignment="Center">
             <TextBlock Text="Criado e desenvolvido por" Foreground="{StaticResource AccentBrush}" FontSize="{StaticResource TypeCaption}" FontWeight="Medium"/>
             <TextBlock Text="Magnatta dos Cortes" FontSize="{StaticResource TypePageTitle}" FontWeight="SemiBold" Margin="0,4,0,0"/>
@@ -25,9 +25,9 @@
           <Grid>
             <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="1"/><ColumnDefinition/><ColumnDefinition Width="1"/><ColumnDefinition/></Grid.ColumnDefinitions>
             <StackPanel Margin="18,0"><TextBlock Text="Projeto" Foreground="{StaticResource FaintBrush}" FontSize="{StaticResource TypeCaption}"/><TextBlock Text="Pessoal e local" FontSize="{StaticResource TypeBody}" FontWeight="SemiBold" Margin="0,5,0,0"/><TextBlock Text="Sem publicação automática" Foreground="{StaticResource MutedBrush}" FontSize="{StaticResource TypeCaption}" Margin="0,3,0,0"/></StackPanel>
-            <Border Grid.Column="1" Background="#394D6A75"/>
+            <Border Grid.Column="1" Background="{StaticResource BorderBrush}"/>
             <StackPanel Grid.Column="2" Margin="18,0"><TextBlock Text="Tecnologia" Foreground="{StaticResource FaintBrush}" FontSize="{StaticResource TypeCaption}"/><TextBlock Text="C# e WPF" FontSize="{StaticResource TypeBody}" FontWeight="SemiBold" Margin="0,5,0,0"/><TextBlock Text="Construído para Windows" Foreground="{StaticResource MutedBrush}" FontSize="{StaticResource TypeCaption}" Margin="0,3,0,0"/></StackPanel>
-            <Border Grid.Column="3" Background="#394D6A75"/>
+            <Border Grid.Column="3" Background="{StaticResource BorderBrush}"/>
             <StackPanel Grid.Column="4" Margin="18,0"><TextBlock Text="Princípio" Foreground="{StaticResource FaintBrush}" FontSize="{StaticResource TypeCaption}"/><TextBlock Text="Controle e transparência" FontSize="{StaticResource TypeBody}" FontWeight="SemiBold" Margin="0,5,0,0"/><TextBlock Text="Backup antes de alterações" Foreground="{StaticResource MutedBrush}" FontSize="{StaticResource TypeCaption}" Margin="0,3,0,0"/></StackPanel>
           </Grid>
         </Border>

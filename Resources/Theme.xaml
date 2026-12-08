@@ -1,33 +1,94 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-  <SolidColorBrush x:Key="WindowBrush" Color="#101621"/>
-  <SolidColorBrush x:Key="PanelBrush" Color="#171F2E"/>
-  <SolidColorBrush x:Key="PanelAltBrush" Color="#202A39"/>
-  <SolidColorBrush x:Key="PanelStrongBrush" Color="#202A39"/>
-  <SolidColorBrush x:Key="BorderBrush" Color="#52657E"/>
-  <SolidColorBrush x:Key="BorderQuietBrush" Color="#3D4C62"/>
-  <SolidColorBrush x:Key="TextBrush" Color="#EDF4FF"/>
-  <SolidColorBrush x:Key="MutedBrush" Color="#B4C3D9"/>
-  <SolidColorBrush x:Key="FaintBrush" Color="#A5B5CB"/>
-  <SolidColorBrush x:Key="AccentBrush" Color="#86DCD8"/>
-  <SolidColorBrush x:Key="AccentStrongBrush" Color="#ADFFFA"/>
-  <SolidColorBrush x:Key="SuccessBrush" Color="#63B79A"/>
-  <SolidColorBrush x:Key="WarningBrush" Color="#C98B72"/>
-  <SolidColorBrush x:Key="DangerBrush" Color="#E28C7A"/>
-  <SolidColorBrush x:Key="PearlBrush" Color="#F1D99A"/>
-  <SolidColorBrush x:Key="PrimaryActionBrush" Color="#86DCD8"/>
-  <SolidColorBrush x:Key="ControlBrush" Color="#273347"/>
-  <LinearGradientBrush x:Key="NavigationGlassBrush" StartPoint="0,0" EndPoint="0,1">
-    <GradientStop Color="#ADBCD2" Offset="0"/>
-    <GradientStop Color="#52637F" Offset="0.11"/>
-    <GradientStop Color="#303D56" Offset="0.56"/>
-    <GradientStop Color="#4D5D79" Offset="1"/>
+  <SolidColorBrush x:Key="WindowBrush" Color="#0D0D12"/>
+  <SolidColorBrush x:Key="PanelBrush" Color="#15151E"/>
+  <SolidColorBrush x:Key="PanelAltBrush" Color="#1D1D29"/>
+  <SolidColorBrush x:Key="BorderBrush" Color="#30303F"/>
+  <SolidColorBrush x:Key="BorderQuietBrush" Color="#30303F"/>
+  <SolidColorBrush x:Key="VioletEdgeBrush" Color="#5B4876"/>
+  <SolidColorBrush x:Key="TextBrush" Color="#F2F2F7"/>
+  <SolidColorBrush x:Key="MutedBrush" Color="#A1A1B2"/>
+  <SolidColorBrush x:Key="FaintBrush" Color="#A1A1B2"/>
+  <SolidColorBrush x:Key="AccentBrush" Color="#9B87F5"/>
+  <SolidColorBrush x:Key="AccentStrongBrush" Color="#B4A3FF"/>
+  <SolidColorBrush x:Key="SuccessBrush" Color="#4ADE80"/>
+  <SolidColorBrush x:Key="SuccessSurfaceBrush" Color="#11291F"/>
+  <SolidColorBrush x:Key="SuccessBorderBrush" Color="#286742"/>
+  <SolidColorBrush x:Key="WarningBrush" Color="#FBBF24"/>
+  <SolidColorBrush x:Key="DangerBrush" Color="#F87171"/>
+  <SolidColorBrush x:Key="DangerSurfaceBrush" Color="#361E2B"/>
+  <SolidColorBrush x:Key="ControlBrush" Color="#252333"/>
+  <SolidColorBrush x:Key="HoverBrush" Color="#302740"/>
+  <SolidColorBrush x:Key="ToggleTrackBrush" Color="#373344"/>
+  <SolidColorBrush x:Key="BackdropBrush" Color="#D0080610"/>
+  <SolidColorBrush x:Key="ChartBrush" Color="#B45CFF"/>
+  <SolidColorBrush x:Key="SecondaryChartBrush" Color="#8170BE"/>
+  <SolidColorBrush x:Key="GaugeBrush" Color="#443758"/>
+  <SolidColorBrush x:Key="SwitchThumbBrush" Color="#FAF8FF"/>
+  <SolidColorBrush x:Key="GlassRimBrush" Color="#9D79C3"/>
+  <SolidColorBrush x:Key="GlassReflectionBrush" Color="#469B70CB"/>
+
+  <LinearGradientBrush x:Key="PrimaryActionBrush" StartPoint="0,0" EndPoint="0,1">
+    <GradientStop Color="#7133B3" Offset="0"/>
+    <GradientStop Color="#462077" Offset="0.56"/>
+    <GradientStop Color="#512187" Offset="1"/>
+  </LinearGradientBrush>
+  <LinearGradientBrush x:Key="IconTileBrush" StartPoint="0,0" EndPoint="1,1">
+    <GradientStop Color="#462B68" Offset="0"/>
+    <GradientStop Color="#25183C" Offset="1"/>
+  </LinearGradientBrush>
+  <LinearGradientBrush x:Key="AdjustmentCardBrush" StartPoint="0,0" EndPoint="1,1">
+    <GradientStop Color="#221B34" Offset="0"/>
+    <GradientStop Color="#171422" Offset="0.62"/>
+    <GradientStop Color="#1A1428" Offset="1"/>
+  </LinearGradientBrush>
+  <LinearGradientBrush x:Key="TelemetrySurfaceBrush" StartPoint="0,0" EndPoint="1,1">
+    <GradientStop Color="#1D192B" Offset="0"/>
+    <GradientStop Color="#15131F" Offset="1"/>
+  </LinearGradientBrush>
+  <LinearGradientBrush x:Key="TitleBarBrush" StartPoint="0,0" EndPoint="1,1">
+    <GradientStop Color="#181025" Offset="0"/>
+    <GradientStop Color="#100B1B" Offset="1"/>
+  </LinearGradientBrush>
+  <LinearGradientBrush x:Key="NavigationGlassBrush" StartPoint="0.2,0" EndPoint="0.72,1">
+    <GradientStop Color="#9A68BF" Offset="0"/>
+    <GradientStop Color="#30263D" Offset="0.13"/>
+    <GradientStop Color="#21192F" Offset="0.58"/>
+    <GradientStop Color="#2E2140" Offset="0.88"/>
+    <GradientStop Color="#7843A2" Offset="1"/>
   </LinearGradientBrush>
   <LinearGradientBrush x:Key="NavigationSelectionBrush" StartPoint="0,0" EndPoint="1,1">
-    <GradientStop Color="#547B86" Offset="0"/>
-    <GradientStop Color="#31515E" Offset="0.48"/>
-    <GradientStop Color="#395D68" Offset="1"/>
+    <GradientStop Color="#7439B1" Offset="0"/>
+    <GradientStop Color="#482375" Offset="0.68"/>
+    <GradientStop Color="#622D95" Offset="1"/>
   </LinearGradientBrush>
-  <DropShadowEffect x:Key="LiquidPanelShadow" Color="#050301" BlurRadius="18" ShadowDepth="7" Opacity="0.34"/>
-  <DropShadowEffect x:Key="LiquidDialogShadow" Color="#000000" BlurRadius="38" ShadowDepth="14" Opacity="0.64"/>
+  <RadialGradientBrush x:Key="AmbientTopBrush" Center="0.7,0" GradientOrigin="0.7,0" RadiusX="0.62" RadiusY="0.48">
+    <GradientStop Color="#583C1A76" Offset="0"/>
+    <GradientStop Color="#00231143" Offset="1"/>
+  </RadialGradientBrush>
+  <RadialGradientBrush x:Key="AmbientBottomBrush" Center="0.05,0.92" GradientOrigin="0.04,1" RadiusX="0.56" RadiusY="0.42">
+    <GradientStop Color="#502F1458" Offset="0"/>
+    <GradientStop Color="#0013092A" Offset="1"/>
+  </RadialGradientBrush>
+  <LinearGradientBrush x:Key="AmbientRibbonBrush" StartPoint="0,0" EndPoint="1,0.45">
+    <GradientStop Color="#009B43F4" Offset="0"/>
+    <GradientStop Color="#A88236DD" Offset="0.33"/>
+    <GradientStop Color="#348A3BE7" Offset="0.57"/>
+    <GradientStop Color="#00823BDD" Offset="1"/>
+  </LinearGradientBrush>
+  <LinearGradientBrush x:Key="GpuSurfaceBrush" StartPoint="0,1" EndPoint="1,0">
+    <GradientStop Color="#1B1728" Offset="0"/>
+    <GradientStop Color="#221A33" Offset="0.44"/>
+    <GradientStop Color="#352052" Offset="0.62"/>
+    <GradientStop Color="#181320" Offset="0.78"/>
+  </LinearGradientBrush>
+  <LinearGradientBrush x:Key="TitleRibbonBrush" StartPoint="0,1" EndPoint="1,0">
+    <GradientStop Color="#00231143" Offset="0.55"/>
+    <GradientStop Color="#863A1E7C" Offset="0.73"/>
+    <GradientStop Color="#006642AA" Offset="1"/>
+  </LinearGradientBrush>
+  <LinearGradientBrush x:Key="ChartAmbientBrush" StartPoint="0,1" EndPoint="0,0">
+    <GradientStop Color="#306C25A7" Offset="0"/>
+    <GradientStop Color="#006C25A7" Offset="0.7"/>
+  </LinearGradientBrush>
 </ResourceDictionary>

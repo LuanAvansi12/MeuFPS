@@ -5,7 +5,7 @@
              Visibility="Collapsed"
              Opacity="0"
              Focusable="True">
-  <Grid Background="#C000060A">
+  <Grid Background="{StaticResource BackdropBrush}">
     <Border MaxWidth="500" Margin="16"
             Background="{StaticResource PanelAltBrush}"
             BorderBrush="{StaticResource BorderBrush}"

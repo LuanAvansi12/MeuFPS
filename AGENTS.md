@@ -10,6 +10,16 @@ Leia `README.md`, estas instruções e o estado do repositório antes de trabalh
 - Use `meufps-wpf-layout` quando uma alteração tocar XAML, estilos, recursos visuais, diálogos ou layout.
 - As instruções das skills ficam em `.agents/skills/`. Se o cliente atual não as listar automaticamente, leia o respectivo `SKILL.md` pelo caminho antes de executar a tarefa.
 
+## Desenvolvimento não intrusivo
+
+Considere que o usuário pode estar jogando em tela cheia durante o desenvolvimento.
+
+- Não abra janelas que possam roubar o foco do jogo. Não inicie o MeuFPS automaticamente após compilações nem abra navegadores, terminais visíveis ou ferramentas gráficas que possam interromper a sessão.
+- Não minimize, redimensione ou interfira na janela ativa. Não simule cliques, movimentos do mouse ou comandos de teclado na sessão do usuário.
+- Execute compilações, testes automatizados e análises em segundo plano, sem interface gráfica. Limite o trabalho às verificações necessárias e evite processos que consumam CPU, GPU, memória ou disco excessivamente.
+- Não altere configurações do Windows durante o desenvolvimento.
+- Se uma validação visual for indispensável, solicite autorização explícita antes de executá-la. Enquanto aguarda, prossiga com o trabalho em segundo plano e registre na entrega os cenários visuais pendentes para uma sessão autorizada fora do jogo.
+
 ## Responsividade e interface WPF
 
 - Preserve a identidade visual e reutilize recursos compartilhados de `App.xaml`, `Resources/` e `Components/`.
@@ -26,4 +36,6 @@ Leia `README.md`, estas instruções e o estado do repositório antes de trabalh
 
 ## Validação
 
-Revise o diff antes da entrega. Execute apenas as verificações proporcionais à alteração. Para mudanças de XAML ou estilos, confira o resultado renderizado quando o ambiente permitir e registre limitações reais de validação.
+Revise o diff antes da entrega. Execute apenas as verificações proporcionais à alteração. Para mudanças de XAML ou estilos, confira o resultado renderizado somente com autorização explícita e registre limitações reais de validação.
+
+Validação visual pendente da última revisão de layout: conferir as escalas de 125% e 150% em janela estreita e maximizada, incluindo legibilidade, foco visível e ausência de rolagem horizontal.

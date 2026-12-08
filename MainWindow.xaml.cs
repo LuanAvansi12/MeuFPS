@@ -397,17 +397,33 @@ public partial class MainWindow : Window
 
     private void WorkspaceScrollSizeChanged(object sender, SizeChangedEventArgs e)
     {
-        const double MonitorWidth = 320;
+        var monitorWidth = Math.Clamp(e.NewSize.Width * 0.26, 320, 445);
         var stacked = e.NewSize.Width < 1050;
-        MonitorColumn.Width = new GridLength(stacked ? 0 : MonitorWidth);
+        MonitorColumn.Width = new GridLength(stacked ? 0 : monitorWidth);
         Grid.SetRow(MonitorRail, stacked ? 1 : 0);
         Grid.SetColumn(MonitorRail, stacked ? 0 : 1);
-        MonitorRail.Margin = stacked ? new Thickness(0, 12, 0, 0) : new Thickness(12, 0, 0, 0);
+        MonitorRail.Margin = stacked ? new Thickness(0, 12, 0, 0) : new Thickness(8, 0, 0, 0);
 
         Workspace.Height = Math.Max(680, e.NewSize.Height - 20);
         MonitorRail.MaxHeight = stacked ? double.PositiveInfinity : Workspace.Height;
-        var workspaceWidth = e.NewSize.Width - (stacked ? 0 : MonitorWidth);
+        var workspaceWidth = e.NewSize.Width - (stacked ? 0 : monitorWidth);
         CleanupItemsList.Tag = workspaceWidth >= 950 ? 2 : 1;
+    }
+
+    private void ProcessesListLoaded(object sender, RoutedEventArgs e)
+    {
+        if (sender is ListView list && FindVisualChild<ScrollContentPresenter>(list) is { } viewport)
+            ProcessColumnHeader.SetBinding(WidthProperty, new System.Windows.Data.Binding(nameof(ActualWidth)) { Source = viewport });
+    }
+
+    private void TweaksGridSizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        if (!e.WidthChanged || sender is not ListView list) return;
+
+        const double minimumCellWidth = 275;
+        // Keep complete rows for the four adjustments at each width.
+        list.Tag = e.NewSize.Width >= 4 * minimumCellWidth ? 4
+            : e.NewSize.Width >= 2 * minimumCellWidth ? 2 : 1;
     }
 
     private void SyncNavigation(int selectedIndex)
@@ -764,8 +780,8 @@ public partial class MainWindow : Window
     {
         TelemetryPanel.Visibility = showStorage ? Visibility.Collapsed : Visibility.Visible;
         StoragePanel.Visibility = showStorage ? Visibility.Visible : Visibility.Collapsed;
-        MonitoringAccordionButton.Opacity = showStorage ? 0.64 : 1;
-        StorageAccordionButton.Opacity = showStorage ? 1 : 0.72;
+        MonitoringAccordionButton.Opacity = showStorage ? 0.9 : 1;
+        StorageAccordionButton.Opacity = showStorage ? 1 : 0.9;
         MonitoringAccordionChevron.Kind = showStorage ? "ChevronDown" : "ChevronUp";
         StorageAccordionChevron.Kind = showStorage ? "ChevronUp" : "ChevronDown";
         FadeIn(showStorage ? StoragePanel : TelemetryPanel, 220);
@@ -812,13 +828,18 @@ public partial class MainWindow : Window
             ? $"CPU: {cpuTemperature:0} °C"
             : "CPU: sensor não disponível";
 
-        Dispatcher.BeginInvoke(() =>
-        {
-            DrawChart(CpuUsageChart, _cpuHistory, 100);
-            DrawChart(GpuUsageChart, _gpuHistory, 100);
-            DrawChart(MemoryUsageChart, _memoryHistory, 100);
-            DrawChart(TemperatureChart, _temperatureHistory, 100);
-        }, DispatcherPriority.Loaded);
+        Dispatcher.BeginInvoke(RedrawTelemetryCharts, DispatcherPriority.Loaded);
+    }
+
+    private void TelemetryChartSizeChanged(object sender, SizeChangedEventArgs e) =>
+        RedrawTelemetryCharts();
+
+    private void RedrawTelemetryCharts()
+    {
+        DrawChart(CpuUsageChart, _cpuHistory, 100);
+        DrawChart(GpuUsageChart, _gpuHistory, 100);
+        DrawChart(MemoryUsageChart, _memoryHistory, 100);
+        DrawChart(TemperatureChart, _temperatureHistory, 100);
     }
 
     private static void AddSample(Queue<double?> history, double? value)
@@ -832,14 +853,14 @@ public partial class MainWindow : Window
         var data = values.ToArray();
         chart.Points.Clear();
         if (data.Length == 0 || chart.Parent is not FrameworkElement surface) return;
-        var width = Math.Max(1, surface.ActualWidth);
-        var height = Math.Max(1, surface.ActualHeight);
+        var width = Math.Max(1, surface.ActualWidth - 2);
+        var height = Math.Max(1, surface.ActualHeight - 2);
         for (var index = 0; index < data.Length; index++)
         {
             if (data[index] is not double value) continue;
             var x = data.Length == 1 ? width : index * width / (data.Length - 1);
             var y = height - Math.Clamp(value / maximum, 0, 1) * height;
-            chart.Points.Add(new Point(x, y));
+            chart.Points.Add(new Point(x + 1, y + 1));
         }
     }
 

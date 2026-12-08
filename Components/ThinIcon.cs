@@ -114,6 +114,10 @@ public sealed class ThinIcon : Control
         Add(icons, "File", "M6,3 L15,3 L20,8 L20,21 L6,21 Z M15,3 L15,8 L20,8 M9,13 L17,13 M9,17 L17,17");
         Add(icons, "Download", "M12,3 L12,15 M7,10 L12,15 L17,10 M4,20 L20,20");
         Add(icons, "Globe", "M12,3 A9,9 0 1 0 12,21 A9,9 0 1 0 12,3 M3,12 L21,12 M12,3 A14,14 0 0 1 12,21 M12,3 A14,14 0 0 0 12,21");
+        Add(icons, "Bars", "M5,20 V12 M10,20 V7 M15,20 V4 M20,20 V9");
+        Add(icons, "Processor", "M6,6 H18 V18 H6 Z M9,9 H15 V15 H9 Z M9,3 V6 M15,3 V6 M9,18 V21 M15,18 V21 M3,9 H6 M3,15 H6 M18,9 H21 M18,15 H21");
+        Add(icons, "GraphicsCard", "M3,6 H21 V17 H3 Z M7,17 V20 M17,17 V20 M11,11 A2,2 0 1 0 7,11 A2,2 0 1 0 11,11 M17,11 A2,2 0 1 0 13,11 A2,2 0 1 0 17,11");
+        Add(icons, "Memory", "M3,6 H21 V15 H3 Z M7,9 V12 M12,9 V12 M17,9 V12 M6,15 V19 M10,15 V19 M14,15 V19 M18,15 V19");
         Add(icons, "Shield", "M12,3 L20,6 L20,12 A10,10 0 0 1 12,21 A10,10 0 0 1 4,12 L4,6 Z M8,12 L11,15 L16,9");
 
         Alias(icons, "\uE70D", "ChevronDown"); Alias(icons, "\uE70E", "ChevronUp");
