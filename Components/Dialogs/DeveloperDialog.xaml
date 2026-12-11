@@ -12,7 +12,7 @@
         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
         <Grid>
           <Grid.ColumnDefinitions><ColumnDefinition Width="92"/><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-          <Border Width="76" Height="76" CornerRadius="20" Background="{StaticResource ControlBrush}" BorderBrush="{StaticResource AccentBrush}" BorderThickness="1" Padding="8" HorizontalAlignment="Left"><Image Source="/MeuFPS;component/Assets/MeuFPS-icon-pulse.png"/></Border>
+          <Border Width="76" Height="76" CornerRadius="20" Background="{StaticResource ControlBrush}" BorderBrush="{StaticResource AccentBrush}" BorderThickness="1" Padding="8" HorizontalAlignment="Left"><Image Source="/MeuFPS;component/Assets/MeuFPS-icon-turbo.png" RenderOptions.BitmapScalingMode="HighQuality"/></Border>
           <StackPanel Grid.Column="1" VerticalAlignment="Center">
             <TextBlock Text="Criado e desenvolvido por" Foreground="{StaticResource AccentBrush}" FontSize="{StaticResource TypeCaption}" FontWeight="Medium"/>
             <TextBlock Text="Magnatta dos Cortes" FontSize="{StaticResource TypePageTitle}" FontWeight="SemiBold" Margin="0,4,0,0"/>

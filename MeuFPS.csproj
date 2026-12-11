@@ -7,7 +7,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>MeuFPS</AssemblyName>
     <RootNamespace>MeuFPS</RootNamespace>
-    <ApplicationIcon>Assets\MeuFPS-pulse.ico</ApplicationIcon>
+    <ApplicationIcon>Assets\MeuFPS-turbo.ico</ApplicationIcon>
     <!-- Destino permanente: todas as builds do aplicativo atualizam este executável. -->
     <OutputPath>bin\IconCenteredV3\</OutputPath>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
@@ -16,12 +16,8 @@
   <ItemGroup>
     <Compile Remove="tests\**\*.cs" />
     <Compile Remove="tools\**\*.cs" />
-    <Resource Include="Assets\MeuFPS.ico" />
-    <Resource Include="Assets\MeuFPS-noir.ico" />
-    <Resource Include="Assets\MeuFPS-pulse.ico" />
-    <Resource Include="Assets\MeuFPS-icon.png" />
-    <Resource Include="Assets\MeuFPS-icon-noir.png" />
-    <Resource Include="Assets\MeuFPS-icon-pulse.png" />
+    <Resource Include="Assets\MeuFPS-turbo.ico" />
+    <Resource Include="Assets\MeuFPS-icon-turbo.png" />
     <Resource Include="Assets\HaloBackground.png" />
     <Resource Include="Assets\TacticalGoldBackground.png" />
     <Resource Include="Assets\RainyMegacity.png" />

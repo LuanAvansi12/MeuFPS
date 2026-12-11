@@ -1,4 +1,4 @@
-<Window x:Class="MeuFPS.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework" xmlns:dialogs="clr-namespace:MeuFPS.Components.Dialogs" xmlns:ui="clr-namespace:MeuFPS.Components" Title="MeuFPS" Icon="Assets/MeuFPS-icon-pulse.png" Width="1672" Height="941" MinWidth="640" MinHeight="480" WindowStartupLocation="CenterScreen" Background="{StaticResource WindowBrush}" WindowStyle="None" ResizeMode="CanResize" PreviewMouseDown="WindowPreviewMouseDown" PreviewKeyDown="WindowPreviewKeyDown">
+<Window x:Class="MeuFPS.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework" xmlns:dialogs="clr-namespace:MeuFPS.Components.Dialogs" xmlns:ui="clr-namespace:MeuFPS.Components" Title="MeuFPS" Icon="Assets/MeuFPS-turbo.ico" Width="1672" Height="941" MinWidth="640" MinHeight="480" WindowStartupLocation="CenterScreen" Background="{StaticResource WindowBrush}" WindowStyle="None" ResizeMode="CanResize" PreviewMouseDown="WindowPreviewMouseDown" PreviewKeyDown="WindowPreviewKeyDown">
   <shell:WindowChrome.WindowChrome><shell:WindowChrome CaptionHeight="54" ResizeBorderThickness="6" CornerRadius="0" GlassFrameThickness="0"/></shell:WindowChrome.WindowChrome>
   <Grid Background="{StaticResource WindowBrush}">
     <Border Background="{StaticResource AmbientTopBrush}" IsHitTestVisible="False"/>
@@ -22,7 +22,8 @@
             <Button DockPanel.Dock="Left" Click="OpenDeveloperProfileClicked" Style="{StaticResource HeaderBrandButton}"
                     AutomationProperties.Name="Abrir informações do desenvolvedor" shell:WindowChrome.IsHitTestVisibleInChrome="True">
               <StackPanel Orientation="Horizontal">
-                <ui:ThinIcon Kind="Gamepad" Style="{StaticResource VioletTileGlyph}" Width="38" Height="34" Margin="0,0,12,0"/>
+                <Image Source="Assets/MeuFPS-icon-turbo.png" Width="38" Height="34" Margin="0,0,12,0"
+                       RenderOptions.BitmapScalingMode="HighQuality"/>
                 <TextBlock FontSize="23" FontWeight="SemiBold" VerticalAlignment="Center"><Run Text="Meu"/><Run Text="FPS" Foreground="{StaticResource AccentBrush}"/></TextBlock>
               </StackPanel>
             </Button>

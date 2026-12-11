@@ -23,3 +23,7 @@ Os arquivos gerados ficam em `bin`. Para compilar e iniciar o projeto, use `dotn
 ## Tipografia
 
 A interface usa fontes locais do sistema como alternativa para SF Pro. Nenhum arquivo de fonte da Apple é distribuído aqui. A licença da fonte Inter incluída está em `Assets/Fonts/LICENSE-Inter.txt`.
+
+## Ícone do aplicativo
+
+O ícone Turbo é um desenho original do MeuFPS, feito com geometria vetorial e a paleta do projeto. O PNG mestre e o ICO foram produzidos para o aplicativo sem incorporar imagens, fontes ou bibliotecas de terceiros ao ícone.
