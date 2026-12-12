@@ -123,9 +123,26 @@ try
     Assert(ProcessTable.Filter(manyProcesses, "Homônimo", "all", "cpu").Count == 600, "a tabela filtrou a leitura geral por elegibilidade");
     Assert(ProcessTable.Filter(manyProcesses, "", "unverified", "memory").Count == 200, "filtro de não verificados incorreto");
     Assert(ProcessTable.Filter(manyProcesses, "91000", "selected", "pid").Single() == manyProcesses[0], "busca por PID ou filtro de seleção incorreto");
-    Assert(ProcessTable.GroupInstances(manyProcesses).Select(group => group.Count).Count(count => count == 200) == 2 &&
-        ProcessTable.GroupInstances(manyProcesses).Count() == 202, "processos homônimos de caminhos diferentes ou desconhecidos foram agrupados");
     Assert(ProcessTable.CategoryOf(incomplete) == ProcessCategory.Background && ProcessTable.CategoryOf(simulatedSnapshot) == ProcessCategory.Applications, "categoria da tabela incorreta");
+    var systemProcess = new ProcessSnapshot(91999, "Serviço de teste", 0, 0, 0, "Em execução", sessionId: 0);
+    var sections = ProcessTable.CreateSections();
+    var processRows = manyProcesses.Concat([incomplete, systemProcess]).ToArray();
+    var (initialRows, initialVisible) = ProcessTable.ProjectRows(processRows, sections);
+    Assert(sections.Select(section => section.Category).SequenceEqual([ProcessCategory.Applications, ProcessCategory.Background, ProcessCategory.Windows]) &&
+        sections.Select(section => section.IsExpanded).SequenceEqual([true, false, false]) &&
+        sections.Select(section => section.Count).SequenceEqual([600, 1, 1]), "categorias, estado inicial ou contagens incorretos");
+    Assert(initialRows.OfType<ProcessSection>().SequenceEqual(sections) && initialVisible.SequenceEqual(manyProcesses),
+        "a lista criou subgrupos ou perdeu processos homônimos");
+    sections[0].Toggle();
+    sections[1].Toggle();
+    var (refreshedRows, refreshedVisible) = ProcessTable.ProjectRows(ProcessTable.Filter(processRows, "", "all", "pid"), sections);
+    Assert(refreshedRows.OfType<ProcessSection>().SequenceEqual(sections) && refreshedVisible.SequenceEqual([incomplete]) &&
+        sections.Select(section => section.IsExpanded).SequenceEqual([false, true, false]), "a atualização modificou a expansão escolhida");
+    sections[0].Toggle();
+    sections[2].Toggle();
+    Assert(ProcessTable.ProjectRows(processRows, sections).Visible.Count == 602, "abrir as três categorias perdeu processos");
+    Assert(simulatedSnapshot.SafetyLabel == "Pode fechar" && simulatedSnapshot.CanTerminate && !incomplete.CanTerminate,
+        "a nomenclatura da interface alterou as permissões");
     var legacy = ProcessProfileMatching.Review(new([], ["Homônimo", "EditorTeste"]), manyProcesses.Append(simulatedSnapshot).ToArray());
     Assert(legacy.AmbiguousNames.SequenceEqual(["Homônimo"]) && legacy.Candidates.SequenceEqual([simulatedSnapshot]), "perfil legado associou um nome ambíguo");
     processProfile.Save(new([simulatedSnapshot.ExecutablePath!, simulatedSnapshot.ExecutablePath!], ["OutroEditor"]));
@@ -151,9 +168,8 @@ try
     for (var i = 0; i < durations.Length; i++)
     {
         var start = System.Diagnostics.Stopwatch.GetTimestamp();
-        var projection = ProcessTable.Filter(manyProcesses, "hom", "all", "cpu")
-            .GroupBy(ProcessTable.CategoryOf).SelectMany(group => ProcessTable.GroupInstances(group)).Sum(group => group.Count);
-        Assert(projection == 600, "a projeção em volume perdeu processos");
+        var projection = ProcessTable.ProjectRows(ProcessTable.Filter(manyProcesses, "hom", "all", "cpu"), sections);
+        Assert(projection.Visible.Count == 600 && projection.Rows.Count == 603, "a projeção em volume criou subgrupos ou perdeu processos");
         durations[i] = System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMilliseconds;
     }
     Array.Sort(durations);

@@ -281,7 +281,7 @@
                                 AutomationProperties.Name="Filtrar processos" SelectedIndex="0" SelectionChanged="ProcessSortChanged">
                         <ComboBoxItem Content="Todos os processos" Tag="all"/>
                         <ComboBoxItem Content="Selecionados" Tag="selected"/>
-                        <ComboBoxItem Content="Elegíveis" Tag="eligible"/>
+                        <ComboBoxItem Content="Podem fechar" Tag="eligible"/>
                         <ComboBoxItem Content="Requerem atenção" Tag="attention"/>
                         <ComboBoxItem Content="Protegidos" Tag="protected"/>
                         <ComboBoxItem Content="Não verificados" Tag="unverified"/>
@@ -301,7 +301,8 @@
                     <TextBlock x:Name="SelectionCountText" FontWeight="SemiBold" TextWrapping="Wrap"/>
                     <TextBlock x:Name="PreparationReportText" Foreground="{StaticResource MutedBrush}" FontSize="{StaticResource TypeCaption}" TextWrapping="Wrap"/>
                     <WrapPanel Margin="0,6,0,0">
-                      <CheckBox x:Name="SelectAllProcessesToggle" Style="{StaticResource ToggleSwitch}" Content="Selecionar elegíveis visíveis"
+                      <CheckBox x:Name="SelectAllProcessesToggle" Style="{StaticResource ToggleSwitch}" Content="Marcar os que podem fechar"
+                                ToolTip="Só marca processos elegíveis que aparecem na lista."
                                 IsThreeState="True" Click="SelectAllProcessesChanged" VerticalAlignment="Center" Margin="0,0,12,5"/>
                       <Button x:Name="ReopenAppsButton" Style="{StaticResource SecondaryButton}" Click="ReopenAppsClicked" IsEnabled="False"
                               Margin="0,0,8,5" Content="Reabrir aplicativos"/>
@@ -317,17 +318,24 @@
                     </WrapPanel>
                   </StackPanel>
                   <Border Grid.Row="2" Background="{StaticResource WindowBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="12">
+                    <Border.Resources>
+                      <GridLength x:Key="ProcessCheckWidth">32</GridLength>
+                      <GridLength x:Key="ProcessCpuWidth">66</GridLength>
+                      <GridLength x:Key="ProcessRamWidth">82</GridLength>
+                      <GridLength x:Key="ProcessStatusWidth">142</GridLength>
+                    </Border.Resources>
                     <Grid>
                       <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
                       <Grid x:Name="ProcessColumnHeader" HorizontalAlignment="Left">
                         <Grid Margin="12,8">
                           <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="32"/><ColumnDefinition/><ColumnDefinition Width="66"/><ColumnDefinition Width="82"/>
-                            <ColumnDefinition x:Name="ProcessStatusColumn" Width="142"/>
+                            <ColumnDefinition Width="{StaticResource ProcessCheckWidth}"/><ColumnDefinition/>
+                            <ColumnDefinition Width="{StaticResource ProcessCpuWidth}"/><ColumnDefinition Width="{StaticResource ProcessRamWidth}"/>
+                            <ColumnDefinition x:Name="ProcessStatusColumn" Width="{StaticResource ProcessStatusWidth}"/>
                           </Grid.ColumnDefinitions>
                           <TextBlock Grid.Column="1" Text="Processo" Style="{StaticResource MetricLabel}"/>
-                          <TextBlock Grid.Column="2" Text="CPU" HorizontalAlignment="Right" Margin="0,0,10,0" Style="{StaticResource MetricLabel}"/>
-                          <TextBlock Grid.Column="3" Text="RAM" HorizontalAlignment="Right" Margin="0,0,10,0" Style="{StaticResource MetricLabel}"/>
+                          <TextBlock Grid.Column="2" Text="CPU" HorizontalAlignment="Center" Style="{StaticResource MetricLabel}"/>
+                          <TextBlock Grid.Column="3" Text="RAM" HorizontalAlignment="Center" Style="{StaticResource MetricLabel}"/>
                           <TextBlock x:Name="ProcessStatusHeader" Grid.Column="4" Text="Situação" Style="{StaticResource MetricLabel}" Margin="5,0,0,0"/>
                         </Grid>
                       </Grid>
@@ -342,46 +350,68 @@
                           <Style TargetType="ListViewItem" BasedOn="{StaticResource {x:Type ListViewItem}}">
                             <Setter Property="Padding" Value="0"/>
                             <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+                            <Setter Property="Template">
+                              <Setter.Value>
+                                <ControlTemplate TargetType="ListViewItem">
+                                  <Grid Background="Transparent">
+                                    <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"/>
+                                    <Border x:Name="RowFocus" BorderThickness="1" IsHitTestVisible="False"/>
+                                  </Grid>
+                                  <ControlTemplate.Triggers>
+                                    <Trigger Property="IsKeyboardFocused" Value="True">
+                                      <Setter TargetName="RowFocus" Property="BorderBrush" Value="{StaticResource FocusBrush}"/>
+                                    </Trigger>
+                                  </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                              </Setter.Value>
+                            </Setter>
                           </Style>
                         </ListView.ItemContainerStyle>
                         <ListView.Resources>
                           <DataTemplate DataType="{x:Type local:ProcessSection}">
-                            <Button Click="ProcessSectionClicked" ToolTip="{Binding Label}" HorizontalContentAlignment="Stretch" MinHeight="30" Padding="9,3"
+                            <Button Click="ProcessSectionClicked" HorizontalContentAlignment="Stretch" MinHeight="42" Padding="11,5"
                                     AutomationProperties.Name="{Binding Label}" AutomationProperties.HelpText="{Binding ExpansionText}">
                               <Button.Style>
                                 <Style TargetType="Button" BasedOn="{StaticResource SecondaryButton}">
-                                  <Setter Property="Background" Value="{StaticResource PanelBrush}"/>
-                                  <Setter Property="Margin" Value="25,2,4,1"/>
+                                  <Setter Property="Background" Value="{StaticResource PanelAltBrush}"/>
+                                  <Setter Property="Margin" Value="4,3,4,2"/>
                                   <Style.Triggers>
-                                    <DataTrigger Binding="{Binding IsCategory}" Value="True">
-                                      <Setter Property="Background" Value="{StaticResource PanelAltBrush}"/>
-                                      <Setter Property="Margin" Value="4,3,4,1"/>
-                                    </DataTrigger>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                      <Setter Property="Background" Value="{StaticResource HoverBrush}"/>
+                                    </Trigger>
                                   </Style.Triggers>
                                 </Style>
                               </Button.Style>
-                              <DockPanel>
-                                <ui:ThinIcon DockPanel.Dock="Right" Kind="{Binding Chevron}" Width="15" Height="15"/>
-                                <TextBlock DockPanel.Dock="Right" Text="{Binding Count}" Foreground="{StaticResource MutedBrush}" Margin="8,0"/>
-                                <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" FontWeight="SemiBold"/>
-                              </DockPanel>
+                              <Grid>
+                                <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="26"/></Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center">
+                                  <TextBlock Text="{Binding Label}" TextWrapping="Wrap" FontWeight="SemiBold"/>
+                                  <TextBlock Text="{Binding Description}" TextWrapping="Wrap" FontWeight="Normal" FontSize="{StaticResource TypeCaption}"
+                                             Foreground="{StaticResource MutedBrush}"/>
+                                </StackPanel>
+                                <TextBlock Grid.Column="1" Text="{Binding Count, StringFormat=N0}" Foreground="{StaticResource MutedBrush}" Margin="10,0,3,0"
+                                           VerticalAlignment="Center"/>
+                                <ui:ThinIcon Grid.Column="2" Kind="{Binding Chevron}" Width="16" Height="16" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                              </Grid>
                             </Button>
                           </DataTemplate>
                           <DataTemplate DataType="{x:Type local:ProcessSnapshot}">
-                            <Border Padding="12,4" BorderBrush="{StaticResource BorderQuietBrush}" BorderThickness="0,0,0,1">
+                            <Border x:Name="ProcessRowSurface" Padding="12,4" Background="Transparent" BorderBrush="{StaticResource BorderQuietBrush}" BorderThickness="0,0,0,1">
                               <Grid>
                                 <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                                 <Grid.ColumnDefinitions>
-                                  <ColumnDefinition Width="32"/><ColumnDefinition/><ColumnDefinition Width="66"/><ColumnDefinition Width="82"/>
-                                  <ColumnDefinition x:Name="StatusColumn" Width="142"/>
+                                  <ColumnDefinition Width="{StaticResource ProcessCheckWidth}"/><ColumnDefinition/>
+                                  <ColumnDefinition Width="{StaticResource ProcessCpuWidth}"/><ColumnDefinition Width="{StaticResource ProcessRamWidth}"/>
+                                  <ColumnDefinition x:Name="StatusColumn" Width="{StaticResource ProcessStatusWidth}"/>
                                 </Grid.ColumnDefinitions>
                                 <CheckBox Style="{StaticResource ProcessSelectionCheckBox}" IsChecked="{Binding IsSelected, Mode=OneWay}"
                                           IsEnabled="{Binding CanTerminate}" Click="ProcessSelectionChanged" VerticalAlignment="Center"
-                                          ToolTip="{Binding SafetyReason}" ToolTipService.ShowOnDisabled="True"
-                                          AutomationProperties.Name="{Binding DisplayName}" AutomationProperties.HelpText="{Binding SafetyReason}"/>
+                                          ToolTip="{Binding SafetyHint}" ToolTipService.ShowOnDisabled="True"
+                                          AutomationProperties.Name="{Binding DisplayName}" AutomationProperties.HelpText="{Binding SafetyHint}"/>
                                 <DockPanel Grid.Column="1" Margin="0,0,8,0">
                                   <Grid DockPanel.Dock="Left" Width="22" Height="22" Margin="0,0,7,0" VerticalAlignment="Center">
-                                    <ui:ThinIcon x:Name="GenericProcessIcon" Kind="Monitor" Foreground="{StaticResource MutedBrush}" Width="18" Height="18"
+                                    <ui:ThinIcon x:Name="GenericProcessIcon" Kind="Monitor" Foreground="{StaticResource MutedBrush}" Width="20" Height="20"
                                                  HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed"/>
                                     <Image Source="{Binding AppIcon}" Width="20" Height="20"/>
                                   </Grid>
@@ -390,11 +420,11 @@
                                     <TextBlock Text="{Binding PidText}" Foreground="{StaticResource MutedBrush}" FontSize="{StaticResource TypeCaption}"/>
                                   </StackPanel>
                                 </DockPanel>
-                                <TextBlock Grid.Column="2" Text="{Binding CpuText}" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,10,0"/>
-                                <TextBlock Grid.Column="3" Text="{Binding MemoryText}" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,10,0"/>
-                                <Button x:Name="ProcessReasonButton" Grid.Column="4" Click="ProcessReasonClicked" ToolTip="{Binding SafetyReason}"
+                                <TextBlock Grid.Column="2" Text="{Binding CpuText}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                <TextBlock Grid.Column="3" Text="{Binding MemoryText}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                <Button x:Name="ProcessReasonButton" Grid.Column="4" Click="ProcessReasonClicked" ToolTip="{Binding SafetyHint}"
                                         ToolTipService.ShowsToolTipOnKeyboardFocus="True" AutomationProperties.Name="{Binding SafetyLabel}"
-                                        AutomationProperties.HelpText="{Binding SafetyReason}" HorizontalAlignment="Left" VerticalAlignment="Center"
+                                        AutomationProperties.HelpText="{Binding SafetyHint}" HorizontalAlignment="Left" VerticalAlignment="Center"
                                         Background="Transparent" BorderBrush="Transparent" Padding="4,2" MinHeight="25" MinWidth="0">
                                   <DockPanel>
                                     <ui:ThinIcon DockPanel.Dock="Left" Kind="{Binding SafetyIcon}" Width="14" Height="14" Margin="0,0,5,0"
@@ -405,6 +435,12 @@
                               </Grid>
                             </Border>
                             <DataTemplate.Triggers>
+                              <Trigger SourceName="ProcessRowSurface" Property="IsMouseOver" Value="True">
+                                <Setter TargetName="ProcessRowSurface" Property="Background" Value="{StaticResource PanelAltBrush}"/>
+                              </Trigger>
+                              <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                <Setter TargetName="ProcessRowSurface" Property="Background" Value="{StaticResource HoverBrush}"/>
+                              </DataTrigger>
                               <DataTrigger Binding="{Binding AppIcon}" Value="{x:Null}">
                                 <Setter TargetName="GenericProcessIcon" Property="Visibility" Value="Visible"/>
                               </DataTrigger>

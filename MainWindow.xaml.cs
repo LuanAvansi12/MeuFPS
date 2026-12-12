@@ -26,7 +26,7 @@ public partial class MainWindow : Window
     private readonly LogService _logs;
     private readonly ProcessMonitorService _processMonitor = new();
     private readonly ProcessMetadataCache _processMetadata = new();
-    private readonly Dictionary<string, ProcessSection> _processSections = new(StringComparer.OrdinalIgnoreCase);
+    private readonly ProcessSection[] _processSections = ProcessTable.CreateSections();
     private IReadOnlyList<ProcessSnapshot> _visibleProcesses = [];
     private readonly HardwareTelemetryService _hardwareTelemetry = new();
     private readonly StorageDriveService _storageDrives = new();
@@ -901,58 +901,16 @@ public partial class MainWindow : Window
             var sort = (ProcessSortCombo.SelectedItem as ComboBoxItem)?.Tag as string ?? "cpu";
             var matches = ProcessTable.Filter(_processSnapshot, search, filter, sort);
             var eligible = _processSnapshot.Count(process => process.CanTerminate);
-            ProcessTableCountsText.Text = $"{_processSnapshot.Count:N0} no total · {eligible:N0} elegíveis · {_processSnapshot.Count - eligible:N0} não elegíveis" +
+            ProcessTableCountsText.Text = $"{_processSnapshot.Count:N0} no total · {eligible:N0} podem fechar após revisão · {_processSnapshot.Count - eligible:N0} somente leitura" +
                 (matches.Count == _processSnapshot.Count ? "" : $" · {matches.Count:N0} no filtro");
             ProcessesEmptyText.Visibility = matches.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
 
-            var rows = new List<object>();
-            var visible = new List<ProcessSnapshot>();
-            var groups = matches.ToLookup(ProcessTable.CategoryOf);
-            var livePaths = _processSnapshot.Where(process => process.ExecutablePath is not null)
-                .Select(process => ProcessGroupKey(ProcessTable.CategoryOf(process), process.ExecutablePath!))
-                .ToHashSet(StringComparer.OrdinalIgnoreCase);
-            foreach (var key in _processSections.Keys.Where(key => key.Contains('|') && !livePaths.Contains(key)).ToArray())
-                _processSections.Remove(key);
-
-            foreach (var category in Enum.GetValues<ProcessCategory>())
-            {
-                var items = groups[category];
-                var section = GetProcessSection(category.ToString(), category switch
-                {
-                    ProcessCategory.Applications => "Aplicativos",
-                    ProcessCategory.Background => "Processos em segundo plano",
-                    _ => "Processos do Windows"
-                }, items.Count(), isCategory: true);
-                rows.Add(section);
-                if (!section.IsExpanded) continue;
-
-                foreach (var instances in ProcessTable.GroupInstances(items))
-                {
-                    if (instances.Count > 1 && instances[0].ExecutablePath is { } path)
-                    {
-                        var group = GetProcessSection(ProcessGroupKey(category, path), instances[0].DisplayName, instances.Count, isCategory: false);
-                        rows.Add(group);
-                        if (!group.IsExpanded) continue;
-                    }
-                    rows.AddRange(instances);
-                    visible.AddRange(instances);
-                }
-            }
+            var (rows, visible) = ProcessTable.ProjectRows(matches, _processSections);
             _visibleProcesses = visible;
             UpdateProcessRows(rows);
             UpdateProcessSelectionUi();
         }
         finally { _renderingProcesses = false; }
-    }
-
-    private static string ProcessGroupKey(ProcessCategory category, string path) => $"{category}|{path}";
-
-    private ProcessSection GetProcessSection(string key, string label, int count, bool isCategory)
-    {
-        if (!_processSections.TryGetValue(key, out var section))
-            _processSections.Add(key, section = new(label, isExpanded: isCategory, isCategory));
-        section.Update(label, count);
-        return section;
     }
 
     private void UpdateProcessRows(IReadOnlyList<object> rows)
@@ -996,7 +954,7 @@ public partial class MainWindow : Window
     {
         var compact = e.NewSize.Width < 590;
         ProcessesList.Tag = compact ? "Compact" : "Wide";
-        ProcessStatusColumn.Width = new(compact ? 0 : 142);
+        ProcessStatusColumn.Width = compact ? new GridLength(0) : (GridLength)ProcessesList.FindResource("ProcessStatusWidth");
         ProcessStatusHeader.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
     }
 

@@ -42,11 +42,30 @@ public static class ProcessTable
         }).ThenBy(process => process.Pid).ToArray();
     }
 
-    // Keep rows with missing paths independent, even when their executable names coincide.
-    public static IEnumerable<IReadOnlyList<ProcessSnapshot>> GroupInstances(IEnumerable<ProcessSnapshot> processes) =>
-        processes.GroupBy(process => process.ExecutablePath is { } path && Path.IsPathFullyQualified(path)
-                ? path : $"PID:{process.Pid}", StringComparer.OrdinalIgnoreCase)
-            .Select(group => (IReadOnlyList<ProcessSnapshot>)group.ToArray());
+    internal static ProcessSection[] CreateSections() =>
+    [
+        new(ProcessCategory.Applications, "Aplicativos", "Programas com uma janela própria.", isExpanded: true),
+        new(ProcessCategory.Background, "Processos em segundo plano", "Tarefas que costumam rodar sem uma janela aberta.", isExpanded: false),
+        new(ProcessCategory.Windows, "Processos do Windows", "Serviços e componentes do sistema.", isExpanded: false)
+    ];
+
+    internal static (List<object> Rows, List<ProcessSnapshot> Visible) ProjectRows(
+        IReadOnlyList<ProcessSnapshot> matches, IReadOnlyList<ProcessSection> sections)
+    {
+        var groups = matches.ToLookup(CategoryOf);
+        var rows = new List<object>();
+        var visible = new List<ProcessSnapshot>();
+        foreach (var section in sections)
+        {
+            var items = groups[section.Category];
+            section.SetCount(items.Count());
+            rows.Add(section);
+            if (!section.IsExpanded) continue;
+            rows.AddRange(items);
+            visible.AddRange(items);
+        }
+        return (rows, visible);
+    }
 }
 
 public sealed class ProcessSelection
@@ -106,19 +125,19 @@ public static class ProcessProfileMatching
     }
 }
 
-public sealed class ProcessSection(string label, bool isExpanded, bool isCategory) : INotifyPropertyChanged
+public sealed class ProcessSection(ProcessCategory category, string label, string description, bool isExpanded) : INotifyPropertyChanged
 {
-    public string Label { get; private set; } = label;
+    public ProcessCategory Category { get; } = category;
+    public string Label { get; } = label;
+    public string Description { get; } = description;
     public bool IsExpanded { get; private set; } = isExpanded;
-    public bool IsCategory { get; } = isCategory;
     public int Count { get; private set; }
     public string Chevron => IsExpanded ? "ChevronUp" : "ChevronDown";
     public string ExpansionText => IsExpanded ? "Expandido. Pressione para recolher." : "Recolhido. Pressione para expandir.";
     public event PropertyChangedEventHandler? PropertyChanged;
 
-    public void Update(string label, int count)
+    public void SetCount(int count)
     {
-        if (Label != label) { Label = label; PropertyChanged?.Invoke(this, new(nameof(Label))); }
         if (Count != count) { Count = count; PropertyChanged?.Invoke(this, new(nameof(Count))); }
     }
 

@@ -61,6 +61,13 @@ public sealed class ProcessSnapshot : INotifyPropertyChanged
     public bool CanTerminate => Safety.CanTerminate;
     public string SafetyLabel => Safety.Label;
     public string SafetyReason => Safety.Reason;
+    public string SafetyHint => Safety.Level switch
+    {
+        ProcessSafetyLevel.Allowed => $"Revise antes de fechar. {SafetyReason}",
+        ProcessSafetyLevel.Attention => $"Fechar pode causar perda de dados. {SafetyReason}",
+        ProcessSafetyLevel.Protected => $"O MeuFPS bloqueia o fechamento. {SafetyReason}",
+        _ => $"O MeuFPS não confirmou se pode fechar. {SafetyReason}"
+    };
     public string SafetyAccent => Safety.Accent;
     public string SafetyIcon => Safety.Level switch
     {
@@ -101,6 +108,7 @@ public sealed class ProcessSnapshot : INotifyPropertyChanged
             Changed(nameof(CanTerminate));
             Changed(nameof(SafetyLabel));
             Changed(nameof(SafetyReason));
+            Changed(nameof(SafetyHint));
             Changed(nameof(SafetyAccent));
             Changed(nameof(SafetyIcon));
         }
@@ -129,7 +137,7 @@ public sealed record ProcessSafetyAssessment(ProcessSafetyLevel Level, string La
     public bool CanTerminate => Level is ProcessSafetyLevel.Allowed or ProcessSafetyLevel.Attention;
     public static ProcessSafetyAssessment Protected(string reason) => new(ProcessSafetyLevel.Protected, "Protegido", reason, "#B4A3FF");
     public static ProcessSafetyAssessment ReadOnly(string reason) => new(ProcessSafetyLevel.Unverified, "Não verificado", reason, "#A1A1B2");
-    public static ProcessSafetyAssessment Selectable(string reason) => new(ProcessSafetyLevel.Allowed, "Permitido", reason, "#4ADE80");
+    public static ProcessSafetyAssessment Selectable(string reason) => new(ProcessSafetyLevel.Allowed, "Pode fechar", reason, "#4ADE80");
     public static ProcessSafetyAssessment Attention(string reason) => new(ProcessSafetyLevel.Attention, "Requer atenção", reason, "#FBBF24");
 }
 
