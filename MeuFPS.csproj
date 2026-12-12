@@ -16,6 +16,7 @@
   <ItemGroup>
     <Compile Remove="tests\**\*.cs" />
     <Compile Remove="tools\**\*.cs" />
+    <InternalsVisibleTo Include="MeuFPS.SmokeTests" />
     <Resource Include="Assets\MeuFPS-turbo.ico" />
     <Resource Include="Assets\MeuFPS-icon-turbo.png" />
     <Resource Include="Assets\HaloBackground.png" />

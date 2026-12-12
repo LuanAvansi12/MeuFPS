@@ -20,6 +20,13 @@ Considere que o usuário pode estar jogando em tela cheia durante o desenvolvime
 - Não altere configurações do Windows durante o desenvolvimento.
 - Se uma validação visual for indispensável, solicite autorização explícita antes de executá-la. Enquanto aguarda, prossiga com o trabalho em segundo plano e registre na entrega os cenários visuais pendentes para uma sessão autorizada fora do jogo.
 
+## Executável oficial
+
+- Mantenha uma única versão executável oficial em `L:\MeuFPS\bin\IconCenteredV3\MeuFPS.exe`. Incorpore todas as melhorias à versão principal e confirme que o atalho habitual na Área de Trabalho aponta para essa build atualizada.
+- Use arquivos e diretórios temporários somente quando forem estritamente necessários para testes. Remova-os assim que terminar a validação. Evite diretórios permanentes com builds alternativas, cópias do aplicativo ou outros arquivos gerados redundantes.
+- Se o executável oficial estiver em uso, solicite autorização explícita antes de fechar o MeuFPS para substituí-lo. Não contorne o bloqueio com outra versão permanente, não encerre o jogo e não interfira na sessão em tela cheia.
+- Antes de remover saídas redundantes, valide a versão oficial e confirme que os destinos contêm apenas arquivos de desenvolvimento descartáveis. Preserve código-fonte, recursos, configurações, perfis, logs e backups do usuário.
+
 ## Responsividade e interface WPF
 
 - Preserve a identidade visual e reutilize recursos compartilhados de `App.xaml`, `Resources/` e `Components/`.

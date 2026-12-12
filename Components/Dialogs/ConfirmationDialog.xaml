@@ -17,7 +17,10 @@
           </StackPanel>
           <Button Grid.Column="1" Style="{StaticResource IconButton}" Click="CancelClicked" AutomationProperties.Name="Cancelar"><ui:ThinIcon Kind="Close"/></Button>
         </Grid>
-        <TextBlock x:Name="MessageText" Grid.Row="1" Foreground="{StaticResource MutedBrush}" FontSize="15" LineHeight="22" TextWrapping="Wrap" Margin="0,22,0,18"/>
+        <ScrollViewer x:Name="MessageScroll" Grid.Row="1" Margin="0,22,0,18" VerticalScrollBarVisibility="Disabled"
+                      HorizontalScrollBarVisibility="Disabled" Focusable="False">
+          <TextBlock x:Name="MessageText" Foreground="{StaticResource MutedBrush}" FontSize="15" LineHeight="22" TextWrapping="Wrap"/>
+        </ScrollViewer>
         <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right">
           <Button Content="Cancelar" Click="CancelClicked" Style="{StaticResource SecondaryButton}"/>
           <Button x:Name="ConfirmButton" Click="ConfirmClicked" Style="{StaticResource DangerButton}"/>

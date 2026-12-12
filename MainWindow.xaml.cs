@@ -14,7 +14,7 @@ public partial class MainWindow : Window
 {
     public ObservableCollection<TweakItem> Tweaks { get; } = [];
     public ObservableCollection<LogEntryView> Logs { get; } = [];
-    public ObservableCollection<ProcessSnapshot> Processes { get; } = [];
+    public ObservableCollection<object> ProcessRows { get; } = [];
     public ObservableCollection<ProcessSnapshot> SelectedProcesses { get; } = [];
     public ObservableCollection<StorageDriveSnapshot> StorageDrives { get; } = [];
     public ObservableCollection<CleanupItem> CleanupItems { get; } = [];
@@ -25,13 +25,16 @@ public partial class MainWindow : Window
     private readonly BackupService _realBackups;
     private readonly LogService _logs;
     private readonly ProcessMonitorService _processMonitor = new();
+    private readonly ProcessMetadataCache _processMetadata = new();
+    private readonly Dictionary<string, ProcessSection> _processSections = new(StringComparer.OrdinalIgnoreCase);
+    private IReadOnlyList<ProcessSnapshot> _visibleProcesses = [];
     private readonly HardwareTelemetryService _hardwareTelemetry = new();
     private readonly StorageDriveService _storageDrives = new();
     private readonly CleanupService _cleanupService;
     private readonly ElevatedCleanupService _elevatedCleanup = new();
     private readonly ProcessTerminationService _processTerminator = new();
     private readonly ProcessPreparationProfileService _processProfile;
-    private readonly HashSet<string> _selectedProcessNames;
+    private readonly ProcessSelection _processSelection = new();
     private readonly List<string> _reopenPaths = [];
     private readonly AdvancedDiagnosticService _advancedDiagnostics = new();
     private readonly ElevatedHypervisorBootReader _hypervisorBootReader = new();
@@ -43,6 +46,7 @@ public partial class MainWindow : Window
     private readonly Queue<double?> _temperatureHistory = new();
     private bool _refreshingProcesses;
     private bool _renderingProcesses;
+    private bool _preparingProcesses;
     private bool _updatingSelectAll;
     private bool _refreshingStorage;
     private HardwareTelemetry? _lastTelemetry;
@@ -85,7 +89,6 @@ public partial class MainWindow : Window
         _logs = new(Path.Combine(_dataDir, "meufps.log"));
         _cleanupService = new(_dataDir);
         _processProfile = new(Path.Combine(_dataDir, "process-preparation-profile.json"));
-        _selectedProcessNames = new(_processProfile.Load(), StringComparer.OrdinalIgnoreCase);
         _logs.RemoveCorruptedAdvancedDiagnosticEntries();
         _simulationStore = new SimulationSettingsStore(Path.Combine(_dataDir, "simulation.json"));
         _store = _realStore;
@@ -343,6 +346,7 @@ public partial class MainWindow : Window
         if (!ReferenceEquals(e.OriginalSource, sender) || sender is not TabControl tabs) return;
         SyncNavigation(tabs.SelectedIndex);
         WorkspaceScroll?.ScrollToTop();
+        if (tabs.SelectedIndex == 2) RenderProcesses();
         if (!IsLoaded || !SystemParameters.ClientAreaAnimation) return;
         Dispatcher.BeginInvoke(() =>
         {
@@ -793,10 +797,25 @@ public partial class MainWindow : Window
         _refreshingProcesses = true;
         try
         {
-            var samples = await Task.Run(() => (_processMonitor.Read(), _hardwareTelemetry.Read()));
+            var showMetadata = MainTabs?.SelectedIndex == 2;
+            var liveMetadata = showMetadata
+                ? _processSnapshot.Where(process => process.ExecutablePath is not null && process.Metadata is not null)
+                    .GroupBy(process => process.ExecutablePath!, StringComparer.OrdinalIgnoreCase)
+                    .ToDictionary(group => group.Key, group => group.First().Metadata!, StringComparer.OrdinalIgnoreCase)
+                : null;
+            var samples = await Task.Run(() =>
+            {
+                var processes = _processMonitor.Read();
+                if (liveMetadata is not null)
+                    _processMetadata.Enrich(processes.Processes.OrderByDescending(process => process.HasMainWindow), liveMetadata);
+                return (processes, _hardwareTelemetry.Read());
+            });
             var result = samples.Item1;
             var telemetry = samples.Item2;
-            _processSnapshot = result.Processes;
+            var previous = _processSnapshot.ToDictionary(process => process.Identity);
+            _processSnapshot = result.Processes.Select(sample =>
+                previous.TryGetValue(sample.Identity, out var existing) && existing.UpdateFrom(sample) ? existing : sample).ToArray();
+            ProcessesCountText.Text = result.Processes.Count.ToString("N0");
             ProcessesCpuText.Text = $"{result.TotalCpuPercent:0.0}%";
             ProcessesMemoryText.Text = FormatBytes(result.TotalMemoryBytes);
             ProcessesUpdatedText.Text = $"{DateTime.Now:HH:mm:ss} • ao vivo";
@@ -866,38 +885,134 @@ public partial class MainWindow : Window
 
     private void RenderProcesses()
     {
-        if (ProcessesCountText is null) return;
-        var search = ProcessSearchBox?.Text?.Trim() ?? "";
-        // A grade é uma superfície de ação: exibe apenas aplicativos que passaram
-        // por todas as proteções e podem ser encerrados pelo MeuFPS.
-        var actionableCount = _processSnapshot.Count(process => process.CanTerminate);
-        IEnumerable<ProcessSnapshot> query = _processSnapshot.Where(process => process.CanTerminate);
-        if (!string.IsNullOrWhiteSpace(search))
-            query = query.Where(p => p.Name.Contains(search, StringComparison.OrdinalIgnoreCase) || p.Pid.ToString().Contains(search, StringComparison.OrdinalIgnoreCase));
-
-        var sort = (ProcessSortCombo?.SelectedItem as ComboBoxItem)?.Tag?.ToString() ?? "cpu";
-        query = sort switch
-        {
-            "memory" => query.OrderByDescending(p => p.MemoryBytes).ThenBy(p => p.Name),
-            "name" => query.OrderBy(p => p.Name, StringComparer.OrdinalIgnoreCase),
-            "pid" => query.OrderBy(p => p.Pid),
-            _ => query.OrderByDescending(p => p.CpuPercent).ThenByDescending(p => p.MemoryBytes)
-        };
-
+        if (ProcessTableCountsText is null || ProcessesList is null) return;
         _renderingProcesses = true;
-        Processes.Clear();
-        foreach (var process in query)
+        try
         {
-            process.IsSelected = process.CanTerminate && _selectedProcessNames.Contains(process.Name);
-            Processes.Add(process);
+            _processSelection.Reconcile(_processSnapshot);
+            if (MainTabs?.SelectedItem != ProcessesTab)
+            {
+                UpdateProcessSelectionUi();
+                return;
+            }
+
+            var search = ProcessSearchBox.Text.Trim();
+            var filter = (ProcessFilterCombo.SelectedItem as ComboBoxItem)?.Tag as string ?? "all";
+            var sort = (ProcessSortCombo.SelectedItem as ComboBoxItem)?.Tag as string ?? "cpu";
+            var matches = ProcessTable.Filter(_processSnapshot, search, filter, sort);
+            var eligible = _processSnapshot.Count(process => process.CanTerminate);
+            ProcessTableCountsText.Text = $"{_processSnapshot.Count:N0} no total · {eligible:N0} elegíveis · {_processSnapshot.Count - eligible:N0} não elegíveis" +
+                (matches.Count == _processSnapshot.Count ? "" : $" · {matches.Count:N0} no filtro");
+            ProcessesEmptyText.Visibility = matches.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+
+            var rows = new List<object>();
+            var visible = new List<ProcessSnapshot>();
+            var groups = matches.ToLookup(ProcessTable.CategoryOf);
+            var livePaths = _processSnapshot.Where(process => process.ExecutablePath is not null)
+                .Select(process => ProcessGroupKey(ProcessTable.CategoryOf(process), process.ExecutablePath!))
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+            foreach (var key in _processSections.Keys.Where(key => key.Contains('|') && !livePaths.Contains(key)).ToArray())
+                _processSections.Remove(key);
+
+            foreach (var category in Enum.GetValues<ProcessCategory>())
+            {
+                var items = groups[category];
+                var section = GetProcessSection(category.ToString(), category switch
+                {
+                    ProcessCategory.Applications => "Aplicativos",
+                    ProcessCategory.Background => "Processos em segundo plano",
+                    _ => "Processos do Windows"
+                }, items.Count(), isCategory: true);
+                rows.Add(section);
+                if (!section.IsExpanded) continue;
+
+                foreach (var instances in ProcessTable.GroupInstances(items))
+                {
+                    if (instances.Count > 1 && instances[0].ExecutablePath is { } path)
+                    {
+                        var group = GetProcessSection(ProcessGroupKey(category, path), instances[0].DisplayName, instances.Count, isCategory: false);
+                        rows.Add(group);
+                        if (!group.IsExpanded) continue;
+                    }
+                    rows.AddRange(instances);
+                    visible.AddRange(instances);
+                }
+            }
+            _visibleProcesses = visible;
+            UpdateProcessRows(rows);
+            UpdateProcessSelectionUi();
         }
-        _renderingProcesses = false;
-        ProcessesCountText.Text = string.IsNullOrWhiteSpace(search) ? actionableCount.ToString("N0") : $"{Processes.Count:N0} de {actionableCount:N0}";
-        ProcessesEmptyText.Text = string.IsNullOrWhiteSpace(search)
-            ? "Nenhum aplicativo seguro disponível para finalizar."
-            : "Nenhum aplicativo corresponde à pesquisa.";
-        ProcessesEmptyText.Visibility = Processes.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-        UpdateProcessSelectionUi();
+        finally { _renderingProcesses = false; }
+    }
+
+    private static string ProcessGroupKey(ProcessCategory category, string path) => $"{category}|{path}";
+
+    private ProcessSection GetProcessSection(string key, string label, int count, bool isCategory)
+    {
+        if (!_processSections.TryGetValue(key, out var section))
+            _processSections.Add(key, section = new(label, isExpanded: isCategory, isCategory));
+        section.Update(label, count);
+        return section;
+    }
+
+    private void UpdateProcessRows(IReadOnlyList<object> rows)
+    {
+        var viewport = FindVisualChild<ScrollContentPresenter>(ProcessesList);
+        var viewer = FindVisualChild<ScrollViewer>(ProcessesList);
+        object? anchor = null;
+        var anchorY = 0d;
+        var anchorIndex = -1;
+        if (viewer?.VerticalOffset > 0 && viewport?.InputHitTest(new Point(12, 1)) is DependencyObject hit &&
+            ItemsControl.ContainerFromElement(ProcessesList, hit) is ListViewItem item)
+        {
+            anchor = item.DataContext;
+            anchorIndex = ProcessRows.IndexOf(anchor);
+            anchorY = item.TranslatePoint(new Point(), viewport).Y;
+        }
+
+        var wanted = rows.ToHashSet();
+        for (var i = ProcessRows.Count - 1; i >= 0; i--)
+            if (!wanted.Contains(ProcessRows[i])) ProcessRows.RemoveAt(i);
+        for (var i = 0; i < rows.Count; i++)
+        {
+            if (i < ProcessRows.Count && ReferenceEquals(ProcessRows[i], rows[i])) continue;
+            var oldIndex = ProcessRows.IndexOf(rows[i]);
+            if (oldIndex < 0) ProcessRows.Insert(i, rows[i]);
+            else ProcessRows.Move(oldIndex, i);
+        }
+
+        if (anchor is not null && wanted.Contains(anchor) && anchorIndex != ProcessRows.IndexOf(anchor) && viewport is not null && viewer is not null)
+            Dispatcher.BeginInvoke(() =>
+            {
+                if (!ProcessesList.IsVisible || !ProcessRows.Contains(anchor)) return;
+                ProcessesList.ScrollIntoView(anchor);
+                ProcessesList.UpdateLayout();
+                if (ProcessesList.ItemContainerGenerator.ContainerFromItem(anchor) is ListViewItem row)
+                    viewer.ScrollToVerticalOffset(viewer.VerticalOffset + row.TranslatePoint(new Point(), viewport).Y - anchorY);
+            }, DispatcherPriority.Loaded);
+    }
+
+    private void ProcessesListSizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        var compact = e.NewSize.Width < 590;
+        ProcessesList.Tag = compact ? "Compact" : "Wide";
+        ProcessStatusColumn.Width = new(compact ? 0 : 142);
+        ProcessStatusHeader.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    private void ProcessSectionClicked(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { DataContext: ProcessSection section })
+        {
+            section.Toggle();
+            RenderProcesses();
+        }
+    }
+
+    private void ProcessReasonClicked(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { DataContext: ProcessSnapshot process })
+            ShowInfo(process.DisplayName, process.SafetyReason, $"{process.PidText} · {process.SafetyLabel}", "");
     }
 
     private static string FormatBytes(long bytes) => bytes >= 1024L * 1024 * 1024
@@ -909,101 +1024,185 @@ public partial class MainWindow : Window
     private async void RefreshProcessesClicked(object sender, RoutedEventArgs e) => await RefreshProcessesAsync(true);
     private void ProcessSelectionChanged(object sender, RoutedEventArgs e)
     {
-        if (_renderingProcesses || sender is not CheckBox { DataContext: ProcessSnapshot process } checkBox || !process.CanTerminate) return;
-        var selected = checkBox.IsChecked == true;
-        process.IsSelected = selected;
-        if (selected) _selectedProcessNames.Add(process.Name);
-        else _selectedProcessNames.Remove(process.Name);
-        _processProfile.Save(_selectedProcessNames);
-        foreach (var item in Processes.Where(item => item.Name.Equals(process.Name, StringComparison.OrdinalIgnoreCase)))
-            item.IsSelected = selected;
-        UpdateProcessSelectionUi();
+        if (_renderingProcesses || _preparingProcesses || sender is not CheckBox { DataContext: ProcessSnapshot process } checkBox)
+            return;
+        _processSelection.Set(process, checkBox.IsChecked == true);
+        RenderProcesses();
     }
 
     private void SelectAllProcessesChanged(object sender, RoutedEventArgs e)
     {
-        if (_updatingSelectAll) return;
-        var selectAll = SelectAllProcessesToggle.IsChecked == true;
-        foreach (var process in _processSnapshot.Where(process => process.CanTerminate))
-        {
-            if (selectAll) _selectedProcessNames.Add(process.Name);
-            else _selectedProcessNames.Remove(process.Name);
-        }
-        _processProfile.Save(_selectedProcessNames);
+        if (_updatingSelectAll || _preparingProcesses) return;
+        _processSelection.ToggleVisible(_visibleProcesses);
         RenderProcesses();
-        Status(selectAll ? "Todos os aplicativos seguros foram selecionados." : "Seleção manual removida; o modo automático voltou a ficar ativo.");
     }
 
     private void UpdateProcessSelectionUi()
     {
-        if (SelectionCountText is null || PrepareProcessesButton is null) return;
-        var selected = _processSnapshot.Count(process => process.CanTerminate && _selectedProcessNames.Contains(process.Name));
-        var selectable = _processSnapshot.Count(process => process.CanTerminate);
-        SelectionCountText.Text = selected == 0 ? "Modo automático pronto" : $"{selected} aplicativo(s) escolhido(s) manualmente";
-        PrepareProcessesButton.IsEnabled = true;
+        if (SelectionCountText is null || PrepareProcessesButton is null || SaveProcessProfileButton is null) return;
+        var selected = _processSnapshot.Where(_processSelection.Contains).ToArray();
+        var visibleSelected = _visibleProcesses.Count(_processSelection.Contains);
+        var eligibleVisible = _visibleProcesses.Count(process => process.CanTerminate);
+        var missingCpu = selected.Any(process => !process.CpuAvailable);
+        var missingRam = selected.Any(process => !process.MemoryAvailable);
+        var cpu = selected.Any(process => process.CpuAvailable)
+            ? $"{selected.Sum(process => process.CpuPercent):0.0}%{(missingCpu ? " (parcial)" : "")}" : "N/D";
+        var ram = selected.Any(process => process.MemoryAvailable)
+            ? $"{FormatBytes(selected.Sum(process => process.MemoryBytes))}{(missingRam ? " (parcial)" : "")}" : "N/D";
+
+        SelectionCountText.Text = selected.Length == 0 ? "Nenhum processo selecionado"
+            : $"{selected.Length:N0} selecionado(s) · CPU atual {cpu} · RAM atual {ram}" +
+              (selected.Length > visibleSelected ? $" · {selected.Length - visibleSelected:N0} fora da lista visível" : "");
+        PrepareProcessesButton.IsEnabled = selected.Length > 0 && !_preparingProcesses;
+        SaveProcessProfileButton.IsEnabled = !_preparingProcesses;
         _updatingSelectAll = true;
-        SelectAllProcessesToggle.IsEnabled = selectable > 0;
-        SelectAllProcessesToggle.IsChecked = selected == 0 ? false : selected == selectable ? true : null;
+        SelectAllProcessesToggle.IsEnabled = eligibleVisible > 0 && !_preparingProcesses;
+        SelectAllProcessesToggle.IsChecked = visibleSelected == 0 ? false : visibleSelected == eligibleVisible ? true : null;
         _updatingSelectAll = false;
 
-        SelectedProcesses.Clear();
-        foreach (var process in _processSnapshot
-            .Where(process => process.CanTerminate && _selectedProcessNames.Contains(process.Name))
-            .OrderByDescending(process => process.CpuPercent)
-            .ThenByDescending(process => process.MemoryBytes))
-            SelectedProcesses.Add(process);
-        SelectedProcessesEmptyText.Visibility = SelectedProcesses.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-        RightProcessesSubtitleText.Text = SelectedProcesses.Count == 0 ? "nenhum selecionado" : $"{SelectedProcesses.Count} selecionado(s)";
+        var current = selected.ToHashSet();
+        for (var i = SelectedProcesses.Count - 1; i >= 0; i--)
+            if (!current.Contains(SelectedProcesses[i])) SelectedProcesses.RemoveAt(i);
+        foreach (var process in selected)
+            if (!SelectedProcesses.Contains(process)) SelectedProcesses.Add(process);
+        SelectedProcessesEmptyText.Visibility = selected.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
+        RightProcessesSubtitleText.Text = selected.Length == 0 ? "nenhum selecionado" : $"{selected.Length:N0} selecionado(s)";
+    }
+
+    private async void SuggestProcessesClicked(object sender, RoutedEventArgs e)
+    {
+        if (_preparingProcesses) return;
+        var candidates = AutomaticProcessCandidateSelector.Select(_processSnapshot);
+        if (candidates.Count == 0)
+        {
+            PreparationReportText.Text = "Nenhum candidato elegível com consumo relevante foi encontrado.";
+            return;
+        }
+        if (await ConfirmProcessReviewAsync("Revisar sugestões", "O consumo atual serve apenas para ordenar sugestões.\n\n" +
+            FormatProcessTargets(candidates), "Adicionar à seleção"))
+            AddReviewedProcesses(candidates);
+    }
+
+    private async void ReviewProcessProfileClicked(object sender, RoutedEventArgs e)
+    {
+        if (_preparingProcesses) return;
+        var review = ProcessProfileMatching.Review(_processProfile.Load(), _processSnapshot);
+        var ambiguous = review.AmbiguousNames.Count == 0 ? "" :
+            "\nSelecione manualmente os executáveis destes nomes ambíguos e salve o perfil:\n" + string.Join(", ", review.AmbiguousNames) + "\n";
+        if (review.Candidates.Count == 0)
+        {
+            ShowInfo("Perfil de preparação", "Nenhum processo elegível corresponde ao perfil nesta sessão." + ambiguous, "", "");
+            return;
+        }
+        if (await ConfirmProcessReviewAsync("Revisar perfil", FormatProcessTargets(review.Candidates) + "\n" + ambiguous, "Adicionar à seleção"))
+            AddReviewedProcesses(review.Candidates);
+    }
+
+    private async void SaveProcessProfileClicked(object sender, RoutedEventArgs e)
+    {
+        if (_preparingProcesses) return;
+        var selected = _processSnapshot.Where(_processSelection.Contains).ToArray();
+        var names = selected.Select(process => process.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var paths = selected.Select(process => process.ExecutablePath).OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+        var message = paths.Length == 0 ? "Limpar os caminhos gravados no perfil de preparação?"
+            : "Substituir os caminhos gravados no perfil pela seleção atual?\n\n" + string.Join("\n", paths);
+        if (!await ConfirmProcessReviewAsync("Salvar perfil", message, "Salvar perfil")) return;
+        try
+        {
+            var previous = _processProfile.Load();
+            _processProfile.Save(new(paths, previous.LegacyNames.Where(name => !names.Contains(name)).ToArray()));
+            PreparationReportText.Text = "Perfil salvo. Revise o perfil quando quiser recuperar a seleção.";
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            Fail("Falha ao salvar o perfil de processos", error);
+        }
+    }
+
+    private void AddReviewedProcesses(IEnumerable<ProcessSnapshot> reviewed)
+    {
+        var snapshots = reviewed.ToDictionary(process => process.Identity);
+        foreach (var process in _processSnapshot)
+            if (snapshots.TryGetValue(process.Identity, out var original) &&
+                ProcessTerminationService.ValidateTarget(original, process, attentionConfirmed: true) is null)
+                _processSelection.Set(process, true);
+        RenderProcesses();
+    }
+
+    private static string FormatProcessTargets(IEnumerable<ProcessSnapshot> processes) =>
+        string.Join("\n", processes.Select(process => $"{process.DisplayName} ({process.PidText}) · {process.ExecutablePath}"));
+
+    private async Task<bool> ConfirmProcessReviewAsync(string title, string message, string action, bool dangerous = false)
+    {
+        if (ProcessReviewDialog.IsVisible) return false;
+        var focus = System.Windows.Input.Keyboard.FocusedElement;
+        var result = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        void Confirm(object? sender, EventArgs e) => result.TrySetResult(true);
+        void Cancel(object? sender, EventArgs e) => result.TrySetResult(false);
+        ProcessReviewDialog.Confirmed += Confirm;
+        ProcessReviewDialog.Cancelled += Cancel;
+        try
+        {
+            ProcessReviewDialog.Open("PROCESSOS", title, message, action, scrollMessage: true, dangerous: dangerous);
+            return await result.Task;
+        }
+        finally
+        {
+            ProcessReviewDialog.Confirmed -= Confirm;
+            ProcessReviewDialog.Cancelled -= Cancel;
+            if (focus is not null) System.Windows.Input.Keyboard.Focus(focus);
+        }
     }
 
     private async void PrepareForGamingClicked(object sender, RoutedEventArgs e)
     {
-        var manuallySelected = _processSnapshot
-            .Where(process => process.CanTerminate && _selectedProcessNames.Contains(process.Name))
-            .GroupBy(process => process.Pid)
-            .Select(group => group.First())
-            .ToArray();
-        var automaticMode = manuallySelected.Length == 0;
-        var selected = automaticMode
-            ? AutomaticProcessCandidateSelector.Select(_processSnapshot).ToArray()
-            : manuallySelected;
-        if (selected.Length == 0)
-        {
-            PreparationReportText.Text = "Nenhum aplicativo seguro com consumo relevante foi encontrado. Nada será encerrado.";
-            Status("Análise automática concluída; nenhum candidato seguro foi encontrado.");
-            return;
-        }
+        if (_preparingProcesses) return;
+        var selected = _processSnapshot.Where(_processSelection.Contains).ToArray();
+        if (selected.Length == 0) return;
 
-        var names = string.Join(", ", selected.Select(process => process.Name).Distinct(StringComparer.OrdinalIgnoreCase).Take(8));
-        var selectionDescription = automaticMode ? "selecionado(s) automaticamente após análise" : "escolhido(s) por você";
-        if (_realMode && !ConfirmRealChange($"Preparar para jogar fechando {selected.Length} aplicativo(s) {selectionDescription}?\n\n{names}\n\nSalve trabalhos abertos antes de continuar. O MeuFPS tentará primeiro o fechamento normal.")) return;
-
-        _processTimer.Stop();
-        PrepareProcessesButton.IsEnabled = false;
-        PrepareProcessesButtonText.Text = _realMode ? "Fechando…" : "Simulando…";
-        var beforeTelemetry = _lastTelemetry ?? await Task.Run(_hardwareTelemetry.Read);
-        var beforeCount = _processSnapshot.Count;
-        var results = new List<ProcessTerminationResult>();
+        _preparingProcesses = true;
+        UpdateProcessSelectionUi();
+        var timerStopped = false;
         try
         {
-            foreach (var process in selected)
-                results.Add(await _processTerminator.CloseAsync(process, force: false, simulate: !_realMode));
+            var mode = _realMode ? "Salve o trabalho aberto. O MeuFPS tentará o fechamento normal primeiro."
+                : "Simulação. As ações desta revisão não serão executadas no Windows.";
+            if (!await ConfirmProcessReviewAsync("Revisar encerramento", $"{mode}\n\n{FormatProcessTargets(selected)}",
+                _realMode ? "Solicitar fechamento" : "Simular fechamento", dangerous: _realMode))
+                return;
 
-            var pendingForce = results.Where(result => result.RequiresForce).ToArray();
-            if (_realMode && pendingForce.Length > 0)
+            var attention = selected.Where(process => process.Safety.Level == ProcessSafetyLevel.Attention).ToArray();
+            if (attention.Length > 0 &&
+                !await ConfirmProcessReviewAsync("Confirmação adicional",
+                    string.Join("\n\n", attention.Select(process =>
+                        $"{process.DisplayName} ({process.PidText}) · {process.ExecutablePath}\n{process.SafetyReason}")),
+                    "Confirmar estes processos", dangerous: _realMode))
+                return;
+            var attentionConfirmed = attention.Select(process => process.Identity).ToHashSet();
+
+            _processTimer.Stop();
+            timerStopped = true;
+            PrepareProcessesButtonText.Text = _realMode ? "Fechando…" : "Simulando…";
+            var beforeTelemetry = _realMode ? _lastTelemetry ?? await Task.Run(_hardwareTelemetry.Read) : null;
+            var beforeCount = _processSnapshot.Count;
+            var results = new List<ProcessTerminationResult>();
+            foreach (var process in selected)
+                results.Add(await _processTerminator.CloseAsync(process, force: false, simulate: !_realMode,
+                    attentionConfirmed: attentionConfirmed.Contains(process.Identity)));
+
+            var pendingForce = results.Where(result => result.RequiresForce).Select(result => result.Pid).ToHashSet();
+            if (_realMode && pendingForce.Count > 0)
             {
-                var pendingNames = string.Join(", ", pendingForce.Select(result => result.Name).Distinct(StringComparer.OrdinalIgnoreCase));
-                if (MessageBox.Show(
-                    $"{pendingForce.Length} aplicativo(s) não fecharam normalmente:\n\n{pendingNames}\n\nForçar o encerramento pode causar perda de dados. Deseja continuar?",
-                    "MeuFPS — Encerramento forçado",
-                    MessageBoxButton.YesNo,
-                    MessageBoxImage.Warning) == MessageBoxResult.Yes)
+                var pending = selected.Where(process => pendingForce.Contains(process.Pid)).ToArray();
+                if (await ConfirmProcessReviewAsync("Encerramento forçado",
+                    "Os aplicativos abaixo não fecharam normalmente. Forçar o encerramento pode causar perda de dados.\n\n" +
+                    FormatProcessTargets(pending), "Forçar encerramento", dangerous: true))
                 {
-                    foreach (var pending in pendingForce)
+                    foreach (var snapshot in pending)
                     {
-                        var snapshot = selected.First(process => process.Pid == pending.Pid);
-                        results.RemoveAll(result => result.Pid == pending.Pid);
-                        results.Add(await _processTerminator.CloseAsync(snapshot, force: true, simulate: false));
+                        results.RemoveAll(result => result.Pid == snapshot.Pid);
+                        results.Add(await _processTerminator.CloseAsync(snapshot, force: true, simulate: false,
+                            attentionConfirmed: attentionConfirmed.Contains(snapshot.Identity)));
                     }
                 }
             }
@@ -1015,20 +1214,20 @@ public partial class MainWindow : Window
                     _reopenPaths.Add(result.ExecutablePath);
             }
 
-            if (_realMode)
+            var completed = results.Count(result => result.Success);
+            if (_realMode && beforeTelemetry is not null)
             {
                 await Task.Delay(1200);
                 await RefreshProcessesAsync();
                 var afterTelemetry = _lastTelemetry ?? await Task.Run(_hardwareTelemetry.Read);
                 var memoryDelta = afterTelemetry.AvailableMemoryBytes - beforeTelemetry.AvailableMemoryBytes;
-                var completed = results.Count(result => result.Success);
-                PreparationReportText.Text = $"{(automaticMode ? "Automático" : "Manual")}: {completed}/{selected.Length} encerrado(s) • memória disponível {FormatSignedBytes(memoryDelta)} • processos {beforeCount:N0} → {_processSnapshot.Count:N0}. Não comprova ganho de FPS.";
-                Status(completed > 0 ? "Preparação concluída; compare FPS e frametime no mesmo cenário." : "Nenhum aplicativo foi encerrado.");
+                PreparationReportText.Text = $"{completed}/{selected.Length} encerrado(s) · variação observada na memória disponível {FormatSignedBytes(memoryDelta)} · processos {beforeCount:N0} → {_processSnapshot.Count:N0}.";
+                Status(completed > 0 ? "Preparação concluída." : "Nenhum aplicativo foi encerrado.");
             }
             else
             {
-                PreparationReportText.Text = $"Simulação {(automaticMode ? "automática" : "manual")}: {names} seriam solicitados a fechar. Nenhum processo foi alterado.";
-                Status("Preparação simulada; nenhum processo do Windows foi encerrado.");
+                PreparationReportText.Text = $"Simulação concluída para {completed}/{selected.Length} processo(s). Nenhum processo do Windows foi encerrado.";
+                Status(PreparationReportText.Text);
             }
             ReopenAppsButton.IsEnabled = _reopenPaths.Count > 0;
             RefreshLogs();
@@ -1036,9 +1235,10 @@ public partial class MainWindow : Window
         catch (Exception ex) { Fail("Falha ao preparar o computador para jogar", ex); }
         finally
         {
+            _preparingProcesses = false;
             PrepareProcessesButtonText.Text = "Preparar para jogar";
             UpdateProcessSelectionUi();
-            _processTimer.Start();
+            if (timerStopped) _processTimer.Start();
         }
     }
 

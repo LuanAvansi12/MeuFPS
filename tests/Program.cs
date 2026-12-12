@@ -74,10 +74,13 @@ try
     }
 
     var processMonitor = new ProcessMonitorService();
+    var monitorStarted = System.Diagnostics.Stopwatch.GetTimestamp();
     var processSample = processMonitor.Read();
+    var monitorDuration = System.Diagnostics.Stopwatch.GetElapsedTime(monitorStarted);
     Assert(processSample.Processes.Count > 0, "monitor de processos não retornou dados");
     Assert(processSample.Processes.Any(p => p.Pid == Environment.ProcessId), "processo do teste não foi localizado");
     Assert(processSample.TotalMemoryBytes > 0, "uso de memória dos processos não foi calculado");
+    Console.WriteLine($"Inventário do Windows: {processSample.Processes.Count} processos em {monitorDuration.TotalMilliseconds:0.00} ms (uma leitura em segundo plano).");
 
     var storageDrives = new StorageDriveService().Read();
     Assert(storageDrives.Count > 0, "nenhuma unidade de armazenamento pronta foi detectada");
@@ -92,11 +95,82 @@ try
 
     var processProfilePath = Path.Combine(root, "process-profile.json");
     var processProfile = new ProcessPreparationProfileService(processProfilePath);
-    processProfile.Save(["EditorTeste", "OutroEditor", "EditorTeste"]);
-    Assert(processProfile.Load().Count == 2, "a lista persistente de preparação não removeu duplicatas");
-    var simulatedSnapshot = new ProcessSnapshot(90001, "EditorTeste", 1.5, 128 * 1024 * 1024, 4, "Em execução", @"C:\Apps\EditorTeste.exe", true, 1, false, selectableProcess);
+    File.WriteAllText(processProfilePath, """["EditorTeste","OutroEditor","EditorTeste"]""");
+    Assert(processProfile.Load().LegacyNames.Length == 2, "perfil legado não foi lido e deduplicado");
+    var started = new DateTime(2026, 1, 1, 1, 0, 0, DateTimeKind.Utc);
+    var simulatedSnapshot = new ProcessSnapshot(90001, "EditorTeste", 1.5, 128 * 1024 * 1024, 4, "Em execução", @"C:\Apps\EditorTeste.exe", true, 1, false, selectableProcess, started);
     var simulatedTermination = await new ProcessTerminationService().CloseAsync(simulatedSnapshot, force: false, simulate: true);
     Assert(simulatedTermination.Success && simulatedTermination.Simulated, "o encerramento simulado não foi validado");
+    var incomplete = new ProcessSnapshot(90003, "", 0, 0, 0, "Informações parciais", cpuAvailable: false, memoryAvailable: false);
+    Assert(!incomplete.CanTerminate && incomplete.CpuText == "N/D" && incomplete.MemoryText == "N/D", "informações ausentes devem permanecer indisponíveis e somente leitura");
+    Assert(!ProcessSafetyService.Classify(90001, "EditorTeste", @"C:\Apps\EditorTeste.exe", true, 1, null).CanTerminate, "falha na consulta de criticidade liberou encerramento");
+    Assert(!ProcessSafetyService.Classify(90001, "Jogo", @"C:\Steam\steamapps\common\Jogo\Jogo.exe", true, 1, false).CanTerminate, "jogo identificado pelo caminho foi liberado");
+    Assert(!ProcessSafetyService.Classify(90001, "EasyAntiCheat_EOS", @"C:\Apps\EasyAntiCheat_EOS.exe", true, 1, false).CanTerminate &&
+        !ProcessSafetyService.Classify(90001, "bdservicehost", @"C:\Apps\bdservicehost.exe", true, 1, false).CanTerminate,
+        "um componente conhecido de proteção foi liberado");
+    var reusedPid = new ProcessSnapshot(90001, "EditorTeste", 3, 0, 0, "Em execução", simulatedSnapshot.ExecutablePath, true, 1, false, selectableProcess, started.AddSeconds(1));
+    Assert(ProcessTerminationService.ValidateTarget(simulatedSnapshot, reusedPid, false) is not null, "PID reutilizado passou na revalidação");
+    var attentionSnapshot = new ProcessSnapshot(90001, "EditorTeste", 0, 0, 0, "Em execução", simulatedSnapshot.ExecutablePath, true, 1, false, ProcessSafetyAssessment.Attention("teste"), started);
+    Assert(ProcessTerminationService.ValidateTarget(simulatedSnapshot, attentionSnapshot, false) is not null &&
+        ProcessTerminationService.ValidateTarget(simulatedSnapshot, attentionSnapshot, true) is null, "a confirmação adicional não foi exigida");
+    var manyProcesses = Enumerable.Range(0, 600)
+        .Select(index => new ProcessSnapshot(91000 + index, "Homônimo", index % 100, index * 1024, 1, "Em execução",
+            index % 3 == 0 ? @"C:\Apps\Primeiro\App.exe" : index % 3 == 1 ? @"C:\Apps\Segundo\App.exe" : null,
+            true, 1, false, index % 3 != 2 ? selectableProcess : ProcessSafetyAssessment.ReadOnly("teste"), started,
+            cpuAvailable: index != 599, memoryAvailable: index != 599))
+        .ToArray();
+    manyProcesses[0].IsSelected = true;
+    Assert(ProcessTable.Filter(manyProcesses, "Homônimo", "all", "cpu").Count == 600, "a tabela filtrou a leitura geral por elegibilidade");
+    Assert(ProcessTable.Filter(manyProcesses, "", "unverified", "memory").Count == 200, "filtro de não verificados incorreto");
+    Assert(ProcessTable.Filter(manyProcesses, "91000", "selected", "pid").Single() == manyProcesses[0], "busca por PID ou filtro de seleção incorreto");
+    Assert(ProcessTable.GroupInstances(manyProcesses).Select(group => group.Count).Count(count => count == 200) == 2 &&
+        ProcessTable.GroupInstances(manyProcesses).Count() == 202, "processos homônimos de caminhos diferentes ou desconhecidos foram agrupados");
+    Assert(ProcessTable.CategoryOf(incomplete) == ProcessCategory.Background && ProcessTable.CategoryOf(simulatedSnapshot) == ProcessCategory.Applications, "categoria da tabela incorreta");
+    var legacy = ProcessProfileMatching.Review(new([], ["Homônimo", "EditorTeste"]), manyProcesses.Append(simulatedSnapshot).ToArray());
+    Assert(legacy.AmbiguousNames.SequenceEqual(["Homônimo"]) && legacy.Candidates.SequenceEqual([simulatedSnapshot]), "perfil legado associou um nome ambíguo");
+    processProfile.Save(new([simulatedSnapshot.ExecutablePath!, simulatedSnapshot.ExecutablePath!], ["OutroEditor"]));
+    var savedProfile = processProfile.Load();
+    Assert(savedProfile.ExecutablePaths.SequenceEqual([simulatedSnapshot.ExecutablePath!]) && savedProfile.LegacyNames.SequenceEqual(["OutroEditor"]), "o perfil não preservou caminhos e nomes ainda pendentes");
+
+    var selection = new ProcessSelection();
+    var visibleProcesses = new[] { manyProcesses[0], manyProcesses[2] };
+    selection.Set(manyProcesses[1], true);
+    selection.ToggleVisible(visibleProcesses);
+    selection.Reconcile(manyProcesses);
+    Assert(manyProcesses[0].IsSelected && manyProcesses[1].IsSelected && !manyProcesses[2].IsSelected, "seleção visível incluiu item bloqueado ou alterou item oculto");
+    Assert(!manyProcesses[3].IsSelected, "seleção visível marcou uma instância homônima não exibida");
+    selection.ToggleVisible(visibleProcesses);
+    Assert(!selection.Contains(manyProcesses[0]) && selection.Contains(manyProcesses[1]), "desmarcar visíveis alterou a seleção fora da lista");
+    selection.Set(simulatedSnapshot, true);
+    selection.Reconcile([reusedPid]);
+    Assert(!reusedPid.IsSelected && !selection.Contains(simulatedSnapshot), "a seleção sobreviveu à troca de instância do PID");
+    var simulatedForce = await new ProcessTerminationService().CloseAsync(attentionSnapshot, force: true, simulate: true, attentionConfirmed: true);
+    Assert(simulatedForce.Success && simulatedForce.Simulated, "forçar em simulação não resultou em operação simulada");
+
+    var durations = new double[30];
+    for (var i = 0; i < durations.Length; i++)
+    {
+        var start = System.Diagnostics.Stopwatch.GetTimestamp();
+        var projection = ProcessTable.Filter(manyProcesses, "hom", "all", "cpu")
+            .GroupBy(ProcessTable.CategoryOf).SelectMany(group => ProcessTable.GroupInstances(group)).Sum(group => group.Count);
+        Assert(projection == 600, "a projeção em volume perdeu processos");
+        durations[i] = System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMilliseconds;
+    }
+    Array.Sort(durations);
+    Console.WriteLine($"Processos: 600 simulados, filtro/ordenação/agrupamento em {durations[durations.Length / 2]:0.00} ms de mediana (30 execuções de lógica, sem WPF).");
+    var iconPath = Path.Combine(AppContext.BaseDirectory, "MeuFPS.exe");
+    var iconSample = new ProcessSnapshot(92000, "MeuFPS", 0, 0, 0, "Em execução", iconPath);
+    var sameIconSample = new ProcessSnapshot(92001, "MeuFPS", 0, 0, 0, "Em execução", iconPath);
+    var noMetadata = new Dictionary<string, ProcessMetadata>(StringComparer.OrdinalIgnoreCase);
+    var cache = new ProcessMetadataCache();
+    cache.Enrich([iconSample, sameIconSample], noMetadata);
+    Assert(iconSample.AppIcon?.IsFrozen == true && ReferenceEquals(iconSample.AppIcon, sameIconSample.AppIcon), "o ícone original não foi carregado e reutilizado");
+    using var testProcess = System.Diagnostics.Process.GetCurrentProcess();
+    var userObjectsBefore = GetGuiResources(testProcess.Handle, 1);
+    for (var i = 0; i < 24; i++) new ProcessMetadataCache().Enrich([iconSample], noMetadata);
+    var userObjectsAfter = GetGuiResources(testProcess.Handle, 1);
+    Assert(userObjectsAfter <= userObjectsBefore + 1, "objetos USER acumularam durante a extração de ícones");
+    Console.WriteLine($"Ícones: 24 extrações, objetos USER antes/depois {userObjectsBefore}/{userObjectsAfter}.");
     var protectedSnapshot = new ProcessSnapshot(90002, "SistemaTeste", 20, 2L * 1024 * 1024 * 1024, 8, "Em execução", @"C:\Apps\SistemaTeste.exe", true, 1, true, ProcessSafetyAssessment.Protected("teste"));
     var automaticCandidates = AutomaticProcessCandidateSelector.Select([simulatedSnapshot, protectedSnapshot]);
     Assert(automaticCandidates.Count == 1 && automaticCandidates[0].Pid == simulatedSnapshot.Pid, "a seleção automática não respeitou consumo e proteção");
@@ -127,6 +201,9 @@ try
     return 0;
 }
 finally { Directory.Delete(root, true); }
+
+[System.Runtime.InteropServices.DllImport("user32.dll")]
+static extern uint GetGuiResources(IntPtr handle, uint flags);
 
 static TweakItem NewTweak(string id) => new() { Id=id, Name=id, Description="teste", Hive=RegistryHive.CurrentUser, Path=@"Software\MeuFPS\Tests", ValueName=id };
 static void Assert(bool condition, string message) { if (!condition) throw new InvalidOperationException(message); }

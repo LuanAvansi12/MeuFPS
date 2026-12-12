@@ -1,4 +1,4 @@
-<Window x:Class="MeuFPS.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework" xmlns:dialogs="clr-namespace:MeuFPS.Components.Dialogs" xmlns:ui="clr-namespace:MeuFPS.Components" Title="MeuFPS" Icon="Assets/MeuFPS-turbo.ico" Width="1672" Height="941" MinWidth="640" MinHeight="480" WindowStartupLocation="CenterScreen" Background="{StaticResource WindowBrush}" WindowStyle="None" ResizeMode="CanResize" PreviewMouseDown="WindowPreviewMouseDown" PreviewKeyDown="WindowPreviewKeyDown">
+<Window x:Class="MeuFPS.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework" xmlns:dialogs="clr-namespace:MeuFPS.Components.Dialogs" xmlns:ui="clr-namespace:MeuFPS.Components" xmlns:local="clr-namespace:MeuFPS" Title="MeuFPS" Icon="Assets/MeuFPS-turbo.ico" Width="1672" Height="941" MinWidth="640" MinHeight="480" WindowStartupLocation="CenterScreen" Background="{StaticResource WindowBrush}" WindowStyle="None" ResizeMode="CanResize" PreviewMouseDown="WindowPreviewMouseDown" PreviewKeyDown="WindowPreviewKeyDown">
   <shell:WindowChrome.WindowChrome><shell:WindowChrome CaptionHeight="54" ResizeBorderThickness="6" CornerRadius="0" GlassFrameThickness="0"/></shell:WindowChrome.WindowChrome>
   <Grid Background="{StaticResource WindowBrush}">
     <Border Background="{StaticResource AmbientTopBrush}" IsHitTestVisible="False"/>
@@ -249,23 +249,181 @@
               <Border Grid.Row="3" Background="{StaticResource WindowBrush}" CornerRadius="12" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1"><ListView ItemsSource="{Binding Mitigations}" ScrollViewer.HorizontalScrollBarVisibility="Disabled" Background="Transparent" BorderThickness="0" PreviewMouseWheel="SmoothScrollPreviewMouseWheel"><ListView.ItemTemplate><DataTemplate><Grid Margin="12,8"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="170"/></Grid.ColumnDefinitions><StackPanel><TextBlock Text="{Binding Name}" FontWeight="SemiBold"/><TextBlock Text="{Binding TechnicalName}" TextWrapping="Wrap" Foreground="{StaticResource FaintBrush}" FontFamily="{StaticResource AppFontFamily}" FontSize="{StaticResource TypeCaption}"/></StackPanel><StackPanel Grid.Column="1"><TextBlock Text="{Binding State}" Foreground="{Binding Accent, Converter={StaticResource SemanticAccentConverter}}"/><TextBlock Text="{Binding Detail}" Foreground="{StaticResource MutedBrush}" FontSize="{StaticResource TypeCaption}" TextWrapping="Wrap"/></StackPanel></Grid></DataTemplate></ListView.ItemTemplate></ListView></Border>
             </Grid></Border></TabItem>
 
-            <TabItem x:Name="ProcessesTab" Header="Processos"><Border Style="{StaticResource WorkspacePanel}"><Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-              <StackPanel Margin="0,0,0,12">
-                <TextBlock Text="Preparação de processos" FontSize="{StaticResource TypeSectionTitle}" FontWeight="SemiBold"/>
-                <TextBlock Text="Revise os aplicativos antes de fechar." TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}"/>
-                <Grid Margin="0,8,0,0">
-                  <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="190"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                  <Grid Margin="0,0,8,0"><TextBox x:Name="ProcessSearchBox" AutomationProperties.Name="Pesquisar processo ou PID" Style="{StaticResource GlassTextBox}" TextChanged="ProcessSearchChanged"/><TextBlock x:Name="ProcessSearchPlaceholder" Text="Pesquisar processo ou PID…" Foreground="{StaticResource MutedBrush}" Margin="13,0" VerticalAlignment="Center" IsHitTestVisible="False"><TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><MultiDataTrigger><MultiDataTrigger.Conditions><Condition Binding="{Binding Text, ElementName=ProcessSearchBox}" Value=""/><Condition Binding="{Binding IsKeyboardFocusWithin, ElementName=ProcessSearchBox}" Value="False"/></MultiDataTrigger.Conditions><Setter Property="Visibility" Value="Visible"/></MultiDataTrigger></Style.Triggers></Style></TextBlock.Style></TextBlock></Grid><ComboBox x:Name="ProcessSortCombo" AutomationProperties.Name="Ordenar processos" Grid.Column="1" Style="{StaticResource GlassComboBox}" SelectedIndex="0" SelectionChanged="ProcessSortChanged"><ComboBoxItem Content="Maior uso de CPU" Tag="cpu"/><ComboBoxItem Content="Maior uso de memória" Tag="memory"/><ComboBoxItem Content="Nome (A–Z)" Tag="name"/><ComboBoxItem Content="PID" Tag="pid"/></ComboBox><Button Grid.Column="2" Click="RefreshProcessesClicked" Margin="8,0,0,0" AutomationProperties.Name="Atualizar processos" Style="{StaticResource SecondaryButton}" ToolTip="Atualizar processos"><ui:ThinIcon Kind="Refresh"/></Button></Grid>
-              </StackPanel>
-              <Border Grid.Row="1" Background="{StaticResource PanelAltBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="12" Padding="12,9" Margin="0,0,0,10"><StackPanel><StackPanel><TextBlock x:Name="SelectionCountText" Text="Modo automático pronto" FontWeight="SemiBold"/><TextBlock x:Name="PreparationReportText" Text="Sem seleção manual, o MeuFPS analisa e sugere aplicativos seguros com consumo relevante." Foreground="{StaticResource MutedBrush}" FontSize="{StaticResource TypeCaption}" TextWrapping="Wrap"/></StackPanel><WrapPanel Margin="0,6,0,0"><CheckBox x:Name="SelectAllProcessesToggle" Style="{StaticResource ToggleSwitch}" Content="Selecionar todos" IsThreeState="True" Click="SelectAllProcessesChanged" VerticalAlignment="Center" Margin="8,0"/><Button x:Name="ReopenAppsButton" Style="{StaticResource SecondaryButton}" Click="ReopenAppsClicked" IsEnabled="False" Margin="8,0"><StackPanel Orientation="Horizontal"><ui:ThinIcon Margin="0,0,7,0" Kind="Folder"/><TextBlock Text="Reabrir aplicativos"/></StackPanel></Button><Button x:Name="PrepareProcessesButton" Style="{StaticResource SoftPrimaryButton}" Click="PrepareForGamingClicked" IsEnabled="True"><StackPanel Orientation="Horizontal"><ui:ThinIcon Margin="0,0,7,0" Kind="Bolt"/><TextBlock x:Name="PrepareProcessesButtonText" Text="Preparar para jogar"/></StackPanel></Button></WrapPanel></StackPanel></Border>
-              <Border Grid.Row="2" Background="{StaticResource WindowBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="12"><Grid><Grid.RowDefinitions><RowDefinition Height="38"/><RowDefinition Height="*"/></Grid.RowDefinitions><Grid x:Name="ProcessColumnHeader" HorizontalAlignment="Left"><Grid Margin="12,0"><Grid.ColumnDefinitions><ColumnDefinition Width="36"/><ColumnDefinition/><ColumnDefinition Width="64"/><ColumnDefinition Width="100"/><ColumnDefinition Width="92"/><ColumnDefinition Width="105"/></Grid.ColumnDefinitions><TextBlock Grid.Column="1" Text="Aplicativo" Style="{StaticResource MetricLabel}"/><TextBlock Grid.Column="2" Text="PID" Style="{StaticResource MetricLabel}"/><TextBlock Grid.Column="3" Text="CPU" Style="{StaticResource MetricLabel}"/><TextBlock Grid.Column="4" Text="Memória" Style="{StaticResource MetricLabel}"/><TextBlock Grid.Column="5" Text="Segurança" Style="{StaticResource MetricLabel}"/></Grid></Grid><ListView x:Name="ProcessesList" Padding="0" Loaded="ProcessesListLoaded" ScrollViewer.HorizontalScrollBarVisibility="Disabled" Grid.Row="1" ItemsSource="{Binding Processes}" Background="Transparent" BorderThickness="0" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" PreviewMouseWheel="SmoothScrollPreviewMouseWheel">
-                <ListView.ItemContainerStyle>
-                  <Style TargetType="ListViewItem" BasedOn="{StaticResource {x:Type ListViewItem}}">
-                    <Setter Property="Padding" Value="0"/>
-                  </Style>
-                </ListView.ItemContainerStyle>
-                <ListView.ItemTemplate><DataTemplate><Grid Margin="11,7" ToolTip="{Binding SafetyReason}"><Grid.ColumnDefinitions><ColumnDefinition Width="36"/><ColumnDefinition/><ColumnDefinition Width="64"/><ColumnDefinition Width="100"/><ColumnDefinition Width="92"/><ColumnDefinition Width="105"/></Grid.ColumnDefinitions><CheckBox Style="{StaticResource ProcessSelectionCheckBox}" IsChecked="{Binding IsSelected, Mode=TwoWay}" IsEnabled="{Binding CanTerminate}" Checked="ProcessSelectionChanged" Unchecked="ProcessSelectionChanged" AutomationProperties.Name="Selecionar processo"/><StackPanel Grid.Column="1"><TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/><TextBlock Text="{Binding State}" Foreground="{StaticResource FaintBrush}" FontSize="{StaticResource TypeCaption}"/></StackPanel><TextBlock Grid.Column="2" Text="{Binding Pid}" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center"/><StackPanel Grid.Column="3" VerticalAlignment="Center"><TextBlock Text="{Binding CpuText}"/><ProgressBar Maximum="100" Value="{Binding CpuPercent}" Height="3" Margin="0,4,14,0" Background="{StaticResource GaugeBrush}" Foreground="{StaticResource AccentBrush}"/></StackPanel><TextBlock Grid.Column="4" Text="{Binding MemoryText}" VerticalAlignment="Center"/><TextBlock Grid.Column="5" Text="{Binding SafetyLabel}" Foreground="{Binding SafetyAccent, Converter={StaticResource SemanticAccentConverter}}" FontWeight="SemiBold" FontSize="{StaticResource TypeCaption}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/></Grid></DataTemplate></ListView.ItemTemplate></ListView><TextBlock x:Name="ProcessesEmptyText" Grid.Row="1" Text="Nenhum aplicativo seguro disponível para finalizar." Foreground="{StaticResource MutedBrush}" FontSize="{StaticResource TypeBody}" TextAlignment="Center" TextWrapping="Wrap" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="24" Visibility="Collapsed" IsHitTestVisible="False"/></Grid></Border>
-            </Grid></Border></TabItem>
+            <TabItem x:Name="ProcessesTab" Header="Processos">
+              <Border Style="{StaticResource WorkspacePanel}">
+                <Grid>
+                  <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                  <StackPanel Margin="0,0,0,10">
+                    <TextBlock Text="Preparação de processos" FontSize="{StaticResource TypeSectionTitle}" FontWeight="SemiBold"/>
+                    <TextBlock x:Name="ProcessTableCountsText" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                    <WrapPanel Margin="0,8,0,0">
+                      <Grid Width="205" Margin="0,0,8,6">
+                        <TextBox x:Name="ProcessSearchBox" AutomationProperties.Name="Pesquisar processo ou PID" Style="{StaticResource GlassTextBox}" TextChanged="ProcessSearchChanged"/>
+                        <TextBlock Text="Pesquisar processo ou PID…" Foreground="{StaticResource MutedBrush}" Margin="12,0"
+                                   VerticalAlignment="Center" IsHitTestVisible="False">
+                          <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                              <Setter Property="Visibility" Value="Collapsed"/>
+                              <Style.Triggers>
+                                <MultiDataTrigger>
+                                  <MultiDataTrigger.Conditions>
+                                    <Condition Binding="{Binding Text, ElementName=ProcessSearchBox}" Value=""/>
+                                    <Condition Binding="{Binding IsKeyboardFocusWithin, ElementName=ProcessSearchBox}" Value="False"/>
+                                  </MultiDataTrigger.Conditions>
+                                  <Setter Property="Visibility" Value="Visible"/>
+                                </MultiDataTrigger>
+                              </Style.Triggers>
+                            </Style>
+                          </TextBlock.Style>
+                        </TextBlock>
+                      </Grid>
+                      <ComboBox x:Name="ProcessFilterCombo" Width="164" Margin="0,0,8,6" Style="{StaticResource GlassComboBox}"
+                                AutomationProperties.Name="Filtrar processos" SelectedIndex="0" SelectionChanged="ProcessSortChanged">
+                        <ComboBoxItem Content="Todos os processos" Tag="all"/>
+                        <ComboBoxItem Content="Selecionados" Tag="selected"/>
+                        <ComboBoxItem Content="Elegíveis" Tag="eligible"/>
+                        <ComboBoxItem Content="Requerem atenção" Tag="attention"/>
+                        <ComboBoxItem Content="Protegidos" Tag="protected"/>
+                        <ComboBoxItem Content="Não verificados" Tag="unverified"/>
+                      </ComboBox>
+                      <ComboBox x:Name="ProcessSortCombo" Width="166" Margin="0,0,8,6" AutomationProperties.Name="Ordenar processos"
+                                Style="{StaticResource GlassComboBox}" SelectedIndex="0" SelectionChanged="ProcessSortChanged">
+                        <ComboBoxItem Content="Maior uso de CPU" Tag="cpu"/>
+                        <ComboBoxItem Content="Maior uso de RAM" Tag="memory"/>
+                        <ComboBoxItem Content="Nome (A–Z)" Tag="name"/>
+                        <ComboBoxItem Content="PID" Tag="pid"/>
+                      </ComboBox>
+                      <Button Style="{StaticResource SecondaryButton}" Click="RefreshProcessesClicked" Margin="0,0,0,6"
+                              AutomationProperties.Name="Atualizar processos" ToolTip="Atualizar processos"><ui:ThinIcon Kind="Refresh"/></Button>
+                    </WrapPanel>
+                  </StackPanel>
+                  <StackPanel Grid.Row="1" Margin="0,0,0,10">
+                    <TextBlock x:Name="SelectionCountText" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                    <TextBlock x:Name="PreparationReportText" Foreground="{StaticResource MutedBrush}" FontSize="{StaticResource TypeCaption}" TextWrapping="Wrap"/>
+                    <WrapPanel Margin="0,6,0,0">
+                      <CheckBox x:Name="SelectAllProcessesToggle" Style="{StaticResource ToggleSwitch}" Content="Selecionar elegíveis visíveis"
+                                IsThreeState="True" Click="SelectAllProcessesChanged" VerticalAlignment="Center" Margin="0,0,12,5"/>
+                      <Button x:Name="ReopenAppsButton" Style="{StaticResource SecondaryButton}" Click="ReopenAppsClicked" IsEnabled="False"
+                              Margin="0,0,8,5" Content="Reabrir aplicativos"/>
+                      <Button x:Name="PrepareProcessesButton" Style="{StaticResource SoftPrimaryButton}" Click="PrepareForGamingClicked" Margin="0,0,0,5">
+                        <TextBlock x:Name="PrepareProcessesButtonText" Text="Preparar para jogar"/>
+                      </Button>
+                    </WrapPanel>
+                    <WrapPanel Margin="0,2,0,0">
+                      <Button Style="{StaticResource SecondaryButton}" Click="SuggestProcessesClicked" Content="Sugerir candidatos" Margin="0,0,8,4"/>
+                      <Button Style="{StaticResource SecondaryButton}" Click="ReviewProcessProfileClicked" Content="Revisar perfil" Margin="0,0,8,4"/>
+                      <Button x:Name="SaveProcessProfileButton" Style="{StaticResource SecondaryButton}" Click="SaveProcessProfileClicked"
+                              Content="Salvar perfil" Margin="0,0,0,4" IsEnabled="False"/>
+                    </WrapPanel>
+                  </StackPanel>
+                  <Border Grid.Row="2" Background="{StaticResource WindowBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="12">
+                    <Grid>
+                      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                      <Grid x:Name="ProcessColumnHeader" HorizontalAlignment="Left">
+                        <Grid Margin="12,8">
+                          <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="32"/><ColumnDefinition/><ColumnDefinition Width="66"/><ColumnDefinition Width="82"/>
+                            <ColumnDefinition x:Name="ProcessStatusColumn" Width="142"/>
+                          </Grid.ColumnDefinitions>
+                          <TextBlock Grid.Column="1" Text="Processo" Style="{StaticResource MetricLabel}"/>
+                          <TextBlock Grid.Column="2" Text="CPU" HorizontalAlignment="Right" Margin="0,0,10,0" Style="{StaticResource MetricLabel}"/>
+                          <TextBlock Grid.Column="3" Text="RAM" HorizontalAlignment="Right" Margin="0,0,10,0" Style="{StaticResource MetricLabel}"/>
+                          <TextBlock x:Name="ProcessStatusHeader" Grid.Column="4" Text="Situação" Style="{StaticResource MetricLabel}" Margin="5,0,0,0"/>
+                        </Grid>
+                      </Grid>
+                      <TextBlock x:Name="ProcessesEmptyText" Grid.Row="1" Text="Nenhum processo corresponde aos filtros."
+                                 Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="12,8" Visibility="Collapsed"/>
+                      <ListView x:Name="ProcessesList" Grid.Row="2" Tag="Wide" Padding="0" Loaded="ProcessesListLoaded" SizeChanged="ProcessesListSizeChanged"
+                                ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.CanContentScroll="True"
+                                ItemsSource="{Binding ProcessRows}" Background="Transparent" BorderThickness="0"
+                                VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
+                                VirtualizingPanel.ScrollUnit="Pixel" PreviewMouseWheel="SmoothScrollPreviewMouseWheel">
+                        <ListView.ItemContainerStyle>
+                          <Style TargetType="ListViewItem" BasedOn="{StaticResource {x:Type ListViewItem}}">
+                            <Setter Property="Padding" Value="0"/>
+                            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                          </Style>
+                        </ListView.ItemContainerStyle>
+                        <ListView.Resources>
+                          <DataTemplate DataType="{x:Type local:ProcessSection}">
+                            <Button Click="ProcessSectionClicked" ToolTip="{Binding Label}" HorizontalContentAlignment="Stretch" MinHeight="30" Padding="9,3"
+                                    AutomationProperties.Name="{Binding Label}" AutomationProperties.HelpText="{Binding ExpansionText}">
+                              <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource SecondaryButton}">
+                                  <Setter Property="Background" Value="{StaticResource PanelBrush}"/>
+                                  <Setter Property="Margin" Value="25,2,4,1"/>
+                                  <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsCategory}" Value="True">
+                                      <Setter Property="Background" Value="{StaticResource PanelAltBrush}"/>
+                                      <Setter Property="Margin" Value="4,3,4,1"/>
+                                    </DataTrigger>
+                                  </Style.Triggers>
+                                </Style>
+                              </Button.Style>
+                              <DockPanel>
+                                <ui:ThinIcon DockPanel.Dock="Right" Kind="{Binding Chevron}" Width="15" Height="15"/>
+                                <TextBlock DockPanel.Dock="Right" Text="{Binding Count}" Foreground="{StaticResource MutedBrush}" Margin="8,0"/>
+                                <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" FontWeight="SemiBold"/>
+                              </DockPanel>
+                            </Button>
+                          </DataTemplate>
+                          <DataTemplate DataType="{x:Type local:ProcessSnapshot}">
+                            <Border Padding="12,4" BorderBrush="{StaticResource BorderQuietBrush}" BorderThickness="0,0,0,1">
+                              <Grid>
+                                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                                <Grid.ColumnDefinitions>
+                                  <ColumnDefinition Width="32"/><ColumnDefinition/><ColumnDefinition Width="66"/><ColumnDefinition Width="82"/>
+                                  <ColumnDefinition x:Name="StatusColumn" Width="142"/>
+                                </Grid.ColumnDefinitions>
+                                <CheckBox Style="{StaticResource ProcessSelectionCheckBox}" IsChecked="{Binding IsSelected, Mode=OneWay}"
+                                          IsEnabled="{Binding CanTerminate}" Click="ProcessSelectionChanged" VerticalAlignment="Center"
+                                          ToolTip="{Binding SafetyReason}" ToolTipService.ShowOnDisabled="True"
+                                          AutomationProperties.Name="{Binding DisplayName}" AutomationProperties.HelpText="{Binding SafetyReason}"/>
+                                <DockPanel Grid.Column="1" Margin="0,0,8,0">
+                                  <Grid DockPanel.Dock="Left" Width="22" Height="22" Margin="0,0,7,0" VerticalAlignment="Center">
+                                    <ui:ThinIcon x:Name="GenericProcessIcon" Kind="Monitor" Foreground="{StaticResource MutedBrush}" Width="18" Height="18"
+                                                 HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed"/>
+                                    <Image Source="{Binding AppIcon}" Width="20" Height="20"/>
+                                  </Grid>
+                                  <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding DisplayName}" TextTrimming="CharacterEllipsis" FontWeight="SemiBold" ToolTip="{Binding DisplayName}"/>
+                                    <TextBlock Text="{Binding PidText}" Foreground="{StaticResource MutedBrush}" FontSize="{StaticResource TypeCaption}"/>
+                                  </StackPanel>
+                                </DockPanel>
+                                <TextBlock Grid.Column="2" Text="{Binding CpuText}" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                <TextBlock Grid.Column="3" Text="{Binding MemoryText}" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                <Button x:Name="ProcessReasonButton" Grid.Column="4" Click="ProcessReasonClicked" ToolTip="{Binding SafetyReason}"
+                                        ToolTipService.ShowsToolTipOnKeyboardFocus="True" AutomationProperties.Name="{Binding SafetyLabel}"
+                                        AutomationProperties.HelpText="{Binding SafetyReason}" HorizontalAlignment="Left" VerticalAlignment="Center"
+                                        Background="Transparent" BorderBrush="Transparent" Padding="4,2" MinHeight="25" MinWidth="0">
+                                  <DockPanel>
+                                    <ui:ThinIcon DockPanel.Dock="Left" Kind="{Binding SafetyIcon}" Width="14" Height="14" Margin="0,0,5,0"
+                                                 Foreground="{Binding SafetyAccent, Converter={StaticResource SemanticAccentConverter}}"/>
+                                    <TextBlock Text="{Binding SafetyLabel}" TextWrapping="Wrap" FontSize="{StaticResource TypeCaption}"/>
+                                  </DockPanel>
+                                </Button>
+                              </Grid>
+                            </Border>
+                            <DataTemplate.Triggers>
+                              <DataTrigger Binding="{Binding AppIcon}" Value="{x:Null}">
+                                <Setter TargetName="GenericProcessIcon" Property="Visibility" Value="Visible"/>
+                              </DataTrigger>
+                              <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType=ListView}}" Value="Compact">
+                                <Setter TargetName="StatusColumn" Property="Width" Value="0"/>
+                                <Setter TargetName="ProcessReasonButton" Property="Grid.Row" Value="1"/>
+                                <Setter TargetName="ProcessReasonButton" Property="Grid.Column" Value="1"/>
+                                <Setter TargetName="ProcessReasonButton" Property="Grid.ColumnSpan" Value="3"/>
+                                <Setter TargetName="ProcessReasonButton" Property="Margin" Value="25,0,0,0"/>
+                              </DataTrigger>
+                            </DataTemplate.Triggers>
+                          </DataTemplate>
+                        </ListView.Resources>
+                      </ListView>
+                    </Grid>
+                  </Border>
+                </Grid>
+              </Border>
+            </TabItem>
 
             <TabItem x:Name="CleanupTab" Header="Limpeza"><Border Style="{StaticResource WorkspacePanel}"><Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
               <Grid Margin="0,0,0,12"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><StackPanel><TextBlock Text="Central de limpeza" FontSize="{StaticResource TypeSectionTitle}" FontWeight="SemiBold"/><TextBlock Text="Analise e execute cada categoria separadamente. Não existe limpeza automática geral." TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}"/></StackPanel><Button x:Name="ScanAllCleanupButton" Grid.Column="1" Style="{StaticResource SoftPrimaryButton}" Click="ScanAllCleanupClicked"><StackPanel Orientation="Horizontal"><ui:ThinIcon Margin="0,0,7,0" Kind="Search"/><TextBlock Text="Analisar categorias"/></StackPanel></Button></Grid>
@@ -456,5 +614,7 @@
 
     <dialogs:InfoDialog x:Name="InfoDialog" Panel.ZIndex="100" shell:WindowChrome.IsHitTestVisibleInChrome="True"/>
     <dialogs:ConfirmationDialog x:Name="ClearLogsDialog" Panel.ZIndex="100" Confirmed="ConfirmClearLogsClicked" shell:WindowChrome.IsHitTestVisibleInChrome="True"/>
+    <dialogs:ConfirmationDialog x:Name="ProcessReviewDialog" Panel.ZIndex="100" KeyboardNavigation.TabNavigation="Cycle"
+                                shell:WindowChrome.IsHitTestVisibleInChrome="True"/>
   </Grid>
 </Window>

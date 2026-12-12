@@ -9,64 +9,81 @@ namespace MeuFPS;
 
 public sealed class ProcessMonitorService
 {
-    private Dictionary<int, TimeSpan> _previousCpu = [];
-    private DateTimeOffset? _previousSampleAt;
+    private Dictionary<ProcessIdentity, TimeSpan> _previousCpu = [];
+    private long _previousSampleAt;
+    private static readonly int CurrentSessionId = ReadCurrentSessionId();
 
     public ProcessMonitorResult Read()
     {
-        var sampledAt = DateTimeOffset.UtcNow;
-        var elapsedMs = _previousSampleAt is null ? 0 : (sampledAt - _previousSampleAt.Value).TotalMilliseconds;
-        var nextCpu = new Dictionary<int, TimeSpan>();
+        var sampledAt = Stopwatch.GetTimestamp();
+        var elapsedMs = _previousSampleAt == 0 ? 0 : Stopwatch.GetElapsedTime(_previousSampleAt, sampledAt).TotalMilliseconds;
+        var nextCpu = new Dictionary<ProcessIdentity, TimeSpan>();
         var snapshots = new List<ProcessSnapshot>();
         var restricted = 0;
+        var gameRunning = false;
+        var executableBuffer = new StringBuilder(1024);
 
         foreach (var process in Process.GetProcesses())
         {
             using (process)
             {
-                try
+                var pid = process.Id;
+                var name = TryRead(() => process.ProcessName, "") ?? "";
+                var session = TryRead(() => process.SessionId, -1);
+                var memory = TryRead<long?>(() => process.WorkingSet64, null);
+                var threads = TryRead(() => process.Threads.Count, 0);
+                var window = session > 0 ? TryRead(() => process.MainWindowHandle, IntPtr.Zero) : IntPtr.Zero;
+                var (path, critical) = pid > 4
+                    ? ProcessSafetyService.ReadExecutable(pid, executableBuffer, window != IntPtr.Zero && session == CurrentSessionId)
+                    : (null, null);
+                var started = TryRead<DateTime?>(() => process.StartTime.ToUniversalTime(), null);
+                var totalCpu = TryRead<TimeSpan?>(() => process.TotalProcessorTime, null);
+
+                var identity = new ProcessIdentity(pid, started);
+                double? cpu = null;
+                if (started.HasValue && totalCpu is TimeSpan total)
                 {
-                    var pid = process.Id;
-                    var name = process.ProcessName;
-                    var state = "Em execução";
-                    long memory = 0;
-                    var threads = 0;
-                    var cpu = 0d;
-                    string? executablePath = null;
-                    var hasMainWindow = false;
-                    var sessionId = -1;
-                    var isCritical = false;
-                    try
-                    {
-                        var totalCpu = process.TotalProcessorTime;
-                        nextCpu[pid] = totalCpu;
-                        if (elapsedMs > 0 && _previousCpu.TryGetValue(pid, out var previous))
-                        {
-                            var usedMs = (totalCpu - previous).TotalMilliseconds;
-                            if (usedMs >= 0) cpu = Math.Clamp(usedMs / (elapsedMs * Math.Max(1, Environment.ProcessorCount)) * 100d, 0d, 100d);
-                        }
-                        memory = Math.Max(0, process.WorkingSet64);
-                        threads = process.Threads.Count;
-                        try { executablePath = process.MainModule?.FileName; } catch { }
-                        try { hasMainWindow = process.MainWindowHandle != IntPtr.Zero; } catch { }
-                        try { sessionId = process.SessionId; } catch { }
-                        isCritical = ProcessSafetyService.TryIsCritical(process);
-                    }
-                    catch
-                    {
-                        state = "Acesso restrito";
-                        restricted++;
-                    }
-                    var safety = ProcessSafetyService.Classify(pid, name, executablePath, hasMainWindow, sessionId, isCritical);
-                    snapshots.Add(new(pid, name, cpu, memory, threads, state, executablePath, hasMainWindow, sessionId, isCritical, safety));
+                    nextCpu[identity] = total;
+                    if (elapsedMs > 0 && _previousCpu.TryGetValue(identity, out var previous) && total >= previous)
+                        cpu = Math.Clamp((total - previous).TotalMilliseconds / (elapsedMs * Environment.ProcessorCount) * 100, 0, 100);
                 }
-                catch { restricted++; }
+
+                var safety = ProcessSafetyService.Classify(pid, name, path, window != IntPtr.Zero, session, critical, CurrentSessionId);
+                if (!started.HasValue && safety.CanTerminate)
+                    safety = ProcessSafetyAssessment.ReadOnly("Não foi possível verificar a identidade desta instância.");
+                if (session != 0 && ProcessSafetyService.IsGame(name, path, safety.CanTerminate ? window : IntPtr.Zero))
+                    gameRunning = true;
+
+                var state = name.Length == 0 || memory is null || started is null ? "Informações parciais" : "Em execução";
+                if (state == "Informações parciais") restricted++;
+                snapshots.Add(new(pid, name, cpu ?? 0, memory ?? 0, threads, state, path, window != IntPtr.Zero,
+                    session, critical == true, safety, started, cpu.HasValue, memory.HasValue));
             }
         }
+
+        if (gameRunning)
+            foreach (var snapshot in snapshots.Where(snapshot => snapshot.CanTerminate))
+                snapshot.Safety = ProcessSafetyService.GameRunning;
 
         _previousCpu = nextCpu;
         _previousSampleAt = sampledAt;
         return new(snapshots, Math.Min(100d, snapshots.Sum(p => p.CpuPercent)), snapshots.Sum(p => p.MemoryBytes), restricted);
+    }
+
+    internal static T TryRead<T>(Func<T> read, T fallback)
+    {
+        try { return read(); }
+        catch (Exception exception) when (exception is InvalidOperationException or System.ComponentModel.Win32Exception
+            or NotSupportedException or ArgumentException or UnauthorizedAccessException)
+        {
+            return fallback;
+        }
+    }
+
+    private static int ReadCurrentSessionId()
+    {
+        using var process = Process.GetCurrentProcess();
+        return TryRead(() => process.SessionId, -1);
     }
 }
 
@@ -79,54 +96,101 @@ public static class ProcessSafetyService
         "smss", "csrss", "wininit", "services", "lsass", "svchost", "fontdrvhost",
         "winlogon", "dwm", "explorer", "sihost", "taskhostw", "conhost", "audiodg",
         "spoolsv", "searchhost", "searchindexer", "startmenuexperiencehost", "shellexperiencehost",
-        "securityhealthservice", "securityhealthsystray", "msmpeng", "nissrv", "wudfhost"
+        "securityhealthservice", "securityhealthsystray", "msmpeng", "mpdefendercoreservice",
+        "mssense", "senseir", "nissrv", "wudfhost", "avp", "ekrn", "egui"
     };
 
     private static readonly string[] ProtectedPrefixes =
     {
         "cs2", "steam", "faceit", "easyanticheat", "vgc", "vgtray", "battleye",
-        "nvcontainer", "atiesrxx", "atieclxx", "amdrsserv", "rtkauduservice", "meufps"
+        "nvcontainer", "atiesrxx", "atieclxx", "amdrsserv", "rtkauduservice", "meufps",
+        "riotclient", "beservice", "vgk", "avast", "avgsvc", "mbam", "bdservicehost",
+        "mcafee", "norton", "sophos", "sentinelagent", "crowdstrike"
     };
 
-    public static ProcessSafetyAssessment Classify(int pid, string name, string? executablePath, bool hasMainWindow, int sessionId, bool isCritical)
+    private static readonly string[] GameDirectories =
+        [@"\steamapps\common\", @"\riot games\", @"\epic games\", @"\xboxgames\", @"\gog galaxy\games\"];
+    private static readonly HashSet<string> GameNames = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "cs2", "csgo", "valorant", "valorant-win64-shipping", "r5apex", "overwatch", "cod",
+        "fortniteclient-win64-shipping", "tslgame", "rainbowsix", "rainbowsix_vulkan", "bf2042"
+    };
+    private static readonly string WindowsDirectory = DirectoryPrefix(Environment.SpecialFolder.Windows);
+    private static readonly string UserDirectory = DirectoryPrefix(Environment.SpecialFolder.UserProfile);
+    internal static readonly ProcessSafetyAssessment GameRunning =
+        ProcessSafetyAssessment.Protected("Jogo em execução. O MeuFPS preserva os aplicativos que podem dar suporte à sessão.");
+
+    public static ProcessSafetyAssessment Classify(int pid, string name, string? executablePath, bool hasMainWindow, int sessionId, bool? isCritical, int? currentSessionId = null)
     {
         if (pid <= 4 || pid == Environment.ProcessId)
             return ProcessSafetyAssessment.Protected("Processo essencial ou pertencente ao próprio MeuFPS.");
-        if (isCritical)
+        if (isCritical == true)
             return ProcessSafetyAssessment.Protected("O Windows marcou este processo como crítico para o sistema.");
         if (sessionId == 0)
             return ProcessSafetyAssessment.Protected("Processo da sessão de serviços do Windows.");
         if (ProtectedNames.Contains(name) || ProtectedPrefixes.Any(prefix => name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)))
             return ProcessSafetyAssessment.Protected("Componente do Windows, do jogo, da plataforma ou de hardware protegido pelo MeuFPS.");
-        if (string.IsNullOrWhiteSpace(executablePath))
+        if (IsGame(name, executablePath, IntPtr.Zero))
+            return ProcessSafetyAssessment.Protected("Jogo identificado pela origem do executável ou pela lista de jogos protegidos.");
+        if (string.IsNullOrWhiteSpace(executablePath) || !Path.IsPathFullyQualified(executablePath))
             return ProcessSafetyAssessment.ReadOnly("Não foi possível confirmar a origem do executável.");
 
-        var windowsDirectory = Path.GetFullPath(Environment.GetFolderPath(Environment.SpecialFolder.Windows)).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
         string normalizedPath;
         try { normalizedPath = Path.GetFullPath(executablePath); }
         catch { return ProcessSafetyAssessment.ReadOnly("O caminho do executável não pôde ser validado."); }
-        if (normalizedPath.StartsWith(windowsDirectory, StringComparison.OrdinalIgnoreCase))
+        if (normalizedPath.StartsWith(WindowsDirectory, StringComparison.OrdinalIgnoreCase))
             return ProcessSafetyAssessment.Protected("Executável localizado na pasta do Windows.");
+        if (sessionId < 0 || (currentSessionId.HasValue && sessionId != currentSessionId))
+            return ProcessSafetyAssessment.ReadOnly("A sessão do processo não foi confirmada como a sessão atual.");
         if (!hasMainWindow)
-            return ProcessSafetyAssessment.ReadOnly("Processo sem janela principal; encerramento automático bloqueado nesta versão segura.");
-
-        return ProcessSafetyAssessment.Selectable("Aplicativo com janela própria. O MeuFPS tentará fechá-lo normalmente antes de oferecer encerramento forçado.");
+            return ProcessSafetyAssessment.ReadOnly("Processo sem janela principal. O fechamento normal não está disponível.");
+        if (isCritical is null || string.IsNullOrWhiteSpace(name))
+            return ProcessSafetyAssessment.ReadOnly("O Windows não confirmou se o processo é crítico ou a identificação está incompleta.");
+        if (normalizedPath.StartsWith(UserDirectory, StringComparison.OrdinalIgnoreCase))
+            return ProcessSafetyAssessment.Attention("Executável na pasta do usuário. Confirme o aplicativo e salve qualquer trabalho aberto.");
+        return ProcessSafetyAssessment.Selectable("Aplicativo com janela própria. Salve o trabalho aberto antes de solicitar o fechamento.");
     }
 
-    public static bool TryIsCritical(Process process)
+    private static string DirectoryPrefix(Environment.SpecialFolder folder) =>
+        Path.TrimEndingDirectorySeparator(Environment.GetFolderPath(folder)) + Path.DirectorySeparatorChar;
+
+    internal static bool IsWindowsExecutable(string? path) =>
+        path?.StartsWith(WindowsDirectory, StringComparison.OrdinalIgnoreCase) == true;
+
+    internal static bool IsGame(string name, string? path, IntPtr window)
     {
-        IntPtr handle = IntPtr.Zero;
+        if (GameNames.Contains(name) || (path is not null &&
+            GameDirectories.Any(directory => path.Contains(directory, StringComparison.OrdinalIgnoreCase))))
+            return true;
+        if (window == IntPtr.Zero || IsZoomed(window) || !IsWindowVisible(window) || !GetWindowRect(window, out var bounds))
+            return false;
+        var monitor = MonitorFromWindow(window, 0);
+        var info = new MonitorInfo { Size = Marshal.SizeOf<MonitorInfo>() };
+        return monitor != IntPtr.Zero && GetMonitorInfo(monitor, ref info) &&
+            Math.Abs(bounds.Left - info.Monitor.Left) <= 2 && Math.Abs(bounds.Top - info.Monitor.Top) <= 2 &&
+            Math.Abs(bounds.Right - info.Monitor.Right) <= 2 && Math.Abs(bounds.Bottom - info.Monitor.Bottom) <= 2;
+    }
+
+    internal static (string? Path, bool? Critical) ReadExecutable(int pid, StringBuilder buffer, bool checkCritical)
+    {
+        var handle = OpenProcess(ProcessQueryLimitedInformation, false, pid);
+        if (handle == IntPtr.Zero) return (null, null);
         try
         {
-            handle = OpenProcess(ProcessQueryLimitedInformation, false, process.Id);
-            return handle != IntPtr.Zero && IsProcessCritical(handle, out var critical) && critical;
+            buffer.Clear();
+            var length = buffer.Capacity;
+            var path = QueryFullProcessImageName(handle, 0, buffer, ref length) && length > 0 ? buffer.ToString() : null;
+            bool? critical = checkCritical && IsProcessCritical(handle, out var value) ? value : null;
+            return (path, critical);
         }
-        catch { return false; }
-        finally { if (handle != IntPtr.Zero) CloseHandle(handle); }
+        finally { CloseHandle(handle); }
     }
 
     [DllImport("kernel32.dll", SetLastError = true)]
     private static extern IntPtr OpenProcess(uint desiredAccess, bool inheritHandle, int processId);
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool QueryFullProcessImageName(IntPtr processHandle, uint flags, StringBuilder path, ref int length);
 
     [DllImport("kernel32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
@@ -135,6 +199,16 @@ public static class ProcessSafetyService
     [DllImport("kernel32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool CloseHandle(IntPtr handle);
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct WindowRect { public int Left, Top, Right, Bottom; }
+    [StructLayout(LayoutKind.Sequential)]
+    private struct MonitorInfo { public int Size; public WindowRect Monitor, Work; public uint Flags; }
+    [DllImport("user32.dll")] private static extern bool IsZoomed(IntPtr window);
+    [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr window);
+    [DllImport("user32.dll")] private static extern bool GetWindowRect(IntPtr window, out WindowRect bounds);
+    [DllImport("user32.dll")] private static extern IntPtr MonitorFromWindow(IntPtr window, uint flags);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern bool GetMonitorInfo(IntPtr monitor, ref MonitorInfo info);
 }
 
 public sealed class ProcessPreparationProfileService
@@ -142,55 +216,80 @@ public sealed class ProcessPreparationProfileService
     private readonly string _path;
     public ProcessPreparationProfileService(string path) => _path = path;
 
-    public IReadOnlyCollection<string> Load()
+    public ProcessPreparationProfile Load()
     {
         try
         {
-            if (!File.Exists(_path)) return [];
-            return JsonSerializer.Deserialize<string[]>(File.ReadAllText(_path))?
-                .Where(name => !string.IsNullOrWhiteSpace(name))
-                .Distinct(StringComparer.OrdinalIgnoreCase)
-                .ToArray() ?? [];
+            if (!File.Exists(_path)) return ProcessPreparationProfile.Empty;
+            using var json = JsonDocument.Parse(File.ReadAllText(_path));
+            if (json.RootElement.ValueKind == JsonValueKind.Array)
+                return new([], Normalize(json.RootElement.Deserialize<string[]>()));
+            var saved = json.RootElement.Deserialize<ProcessPreparationProfile>();
+            return saved is null ? ProcessPreparationProfile.Empty
+                : new(Normalize(saved.ExecutablePaths), Normalize(saved.LegacyNames));
         }
-        catch { return []; }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or JsonException)
+        {
+            return ProcessPreparationProfile.Empty;
+        }
     }
 
-    public void Save(IEnumerable<string> processNames)
+    public void Save(ProcessPreparationProfile profile)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
-        var names = processNames.Where(name => !string.IsNullOrWhiteSpace(name))
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .OrderBy(name => name, StringComparer.OrdinalIgnoreCase)
-            .ToArray();
-        File.WriteAllText(_path, JsonSerializer.Serialize(names, new JsonSerializerOptions { WriteIndented = true }));
+        var normalized = new ProcessPreparationProfile(Normalize(profile.ExecutablePaths), Normalize(profile.LegacyNames));
+        var temporary = _path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        try
+        {
+            File.WriteAllText(temporary, JsonSerializer.Serialize(normalized, new JsonSerializerOptions { WriteIndented = true }));
+            File.Move(temporary, _path, overwrite: true);
+        }
+        finally { File.Delete(temporary); }
     }
+
+    private static string[] Normalize(IEnumerable<string>? entries) => entries?
+        .Where(entry => !string.IsNullOrWhiteSpace(entry))
+        .Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(entry => entry, StringComparer.OrdinalIgnoreCase).ToArray() ?? [];
 }
 
 public sealed class ProcessTerminationService
 {
-    public async Task<ProcessTerminationResult> CloseAsync(ProcessSnapshot snapshot, bool force, bool simulate, CancellationToken cancellationToken = default)
+    public static string? ValidateTarget(ProcessSnapshot snapshot, ProcessSnapshot current, bool attentionConfirmed)
     {
-        if (!snapshot.CanTerminate)
-            return new(snapshot.Pid, snapshot.Name, false, false, simulate, snapshot.SafetyReason, snapshot.ExecutablePath, false);
+        if (!snapshot.Identity.Matches(current.Identity) ||
+            !string.Equals(snapshot.Name, current.Name, StringComparison.OrdinalIgnoreCase) ||
+            !string.Equals(snapshot.ExecutablePath, current.ExecutablePath, StringComparison.OrdinalIgnoreCase))
+            return "A identidade do processo mudou; ação cancelada.";
+        if (!current.CanTerminate)
+            return current.SafetyReason;
+        return current.Safety.Level == ProcessSafetyLevel.Attention && !attentionConfirmed
+            ? "O processo exige confirmação adicional." : null;
+    }
+
+    public async Task<ProcessTerminationResult> CloseAsync(ProcessSnapshot snapshot, bool force, bool simulate,
+        CancellationToken cancellationToken = default, bool attentionConfirmed = false)
+    {
+        if (ValidateTarget(snapshot, snapshot, attentionConfirmed) is { } rejection)
+            return new(snapshot.Pid, snapshot.Name, false, false, simulate, rejection, snapshot.ExecutablePath, false);
         if (simulate)
-            return new(snapshot.Pid, snapshot.Name, true, false, true, "Fechamento seguro simulado.", snapshot.ExecutablePath, snapshot.HasMainWindow);
+            return new(snapshot.Pid, snapshot.Name, true, false, true, "Fechamento simulado.", snapshot.ExecutablePath, snapshot.HasMainWindow);
 
         try
         {
             using var process = Process.GetProcessById(snapshot.Pid);
-            if (!process.ProcessName.Equals(snapshot.Name, StringComparison.OrdinalIgnoreCase))
-                return new(snapshot.Pid, snapshot.Name, false, false, false, "O PID agora pertence a outro processo; ação cancelada.", null, false);
+            // Keep the process object open across validation and the action so its PID cannot be reused.
+            _ = process.SafeHandle;
+            if (!snapshot.Identity.Matches(new(process.Id, process.StartTime.ToUniversalTime())))
+                return new(snapshot.Pid, snapshot.Name, false, false, false, "O PID agora pertence a outra instância.", null, false);
 
-            string? currentPath = null;
-            try { currentPath = process.MainModule?.FileName; } catch { }
-            var hasMainWindow = process.MainWindowHandle != IntPtr.Zero;
-            var sessionId = -1;
-            try { sessionId = process.SessionId; } catch { }
-            var safety = ProcessSafetyService.Classify(process.Id, process.ProcessName, currentPath, hasMainWindow, sessionId, ProcessSafetyService.TryIsCritical(process));
-            if (!safety.CanTerminate)
-                return new(snapshot.Pid, snapshot.Name, false, false, false, safety.Reason, currentPath, false);
-            if (!string.IsNullOrWhiteSpace(snapshot.ExecutablePath) && !string.Equals(Path.GetFullPath(snapshot.ExecutablePath), Path.GetFullPath(currentPath!), StringComparison.OrdinalIgnoreCase))
-                return new(snapshot.Pid, snapshot.Name, false, false, false, "O executável do processo mudou; ação cancelada.", currentPath, false);
+            var current = await Task.Run(() => new ProcessMonitorService().Read().Processes
+                .FirstOrDefault(item => item.Pid == snapshot.Pid), cancellationToken);
+            if (current is null || process.HasExited)
+                return new(snapshot.Pid, snapshot.Name, false, false, false, "O processo já saiu.", null, false);
+            if (ValidateTarget(snapshot, current, attentionConfirmed) is { } reason)
+                return new(snapshot.Pid, snapshot.Name, false, false, false, reason, current.ExecutablePath, false);
+            var currentPath = current.ExecutablePath;
+            var hasMainWindow = current.HasMainWindow;
 
             if (force)
             {
@@ -230,7 +329,8 @@ public static class AutomaticProcessCandidateSelector
 
     public static IReadOnlyList<ProcessSnapshot> Select(IEnumerable<ProcessSnapshot> processes, int maximum = 8) =>
         processes
-            .Where(process => process.CanTerminate && (process.MemoryBytes >= RelevantMemoryBytes || process.CpuPercent >= RelevantCpuPercent))
+            .Where(process => process.CanTerminate && ((process.MemoryAvailable && process.MemoryBytes >= RelevantMemoryBytes) ||
+                (process.CpuAvailable && process.CpuPercent >= RelevantCpuPercent)))
             .OrderByDescending(process => process.CpuPercent)
             .ThenByDescending(process => process.MemoryBytes)
             .Take(Math.Max(1, maximum))
