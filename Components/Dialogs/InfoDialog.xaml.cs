@@ -12,8 +12,10 @@ public partial class InfoDialog : UserControl
         PreviewKeyDown += OnPreviewKeyDown;
     }
 
-    public void ShowDetails(string title, string description, string technical, string restart)
+    public void ShowDetails(string title, string description, string technical, string restart, bool analysis = false)
     {
+        DetailHeading.Text = analysis ? "Diagnóstico · somente leitura" : "Detalhes do ajuste";
+        TechnicalHeading.Text = analysis ? "Fonte e contexto" : "O que será alterado";
         TitleText.Text = title;
         DescriptionText.Text = description;
         TechnicalText.Text = technical;

@@ -67,7 +67,7 @@ public sealed class ProcessMonitorService
 
         _previousCpu = nextCpu;
         _previousSampleAt = sampledAt;
-        return new(snapshots, Math.Min(100d, snapshots.Sum(p => p.CpuPercent)), snapshots.Sum(p => p.MemoryBytes), restricted);
+        return new(snapshots, Math.Min(100d, snapshots.Sum(p => p.CpuPercent)), snapshots.Sum(p => p.MemoryBytes), restricted, gameRunning);
     }
 
     internal static T TryRead<T>(Func<T> read, T fallback)
@@ -345,7 +345,7 @@ public sealed class HardwareTelemetryService
 
     private readonly Func<(double? Usage, double? Temperature, string Source)> _gpuSensor;
     private (double? Usage, double? Temperature, string Source)? _gpuSample;
-    private long _gpuRefreshAt;
+    private long _gpuRefreshAt, _gpuSampleAt, _lastCpuAt;
 
     public HardwareTelemetryService() : this(ReadNvidiaTelemetry) { }
 
@@ -356,6 +356,7 @@ public sealed class HardwareTelemetryService
         if (_gpuSample is { } cached && nowMs < _gpuRefreshAt) return cached;
         var sample = _gpuSensor();
         _gpuSample = sample;
+        _gpuSampleAt = nowMs;
         _gpuRefreshAt = nowMs + (sample.Usage is null && sample.Temperature is null ? 30000 : 5000);
         return sample;
     }
@@ -368,7 +369,7 @@ public sealed class HardwareTelemetryService
 
     public HardwareTelemetry Read()
     {
-        var cpu = ReadCpuUsage();
+        var cpu = ReadCpuUsage(out var valid);
         var memory = new TelemetryMemoryStatus();
         var memoryPercent = GlobalMemoryStatusEx(memory) ? memory.MemoryLoad : 0d;
         var (gpu, gpuTemperature, source) = SampleGpu(Environment.TickCount64);
@@ -383,16 +384,20 @@ public sealed class HardwareTelemetryService
             null,
             source,
             memory.AvailablePhysical > long.MaxValue ? long.MaxValue : (long)memory.AvailablePhysical,
-            memory.TotalPhysical > long.MaxValue ? long.MaxValue : (long)memory.TotalPhysical);
+            memory.TotalPhysical > long.MaxValue ? long.MaxValue : (long)memory.TotalPhysical, valid, _gpuSampleAt);
     }
 
-    private double ReadCpuUsage()
+    private double ReadCpuUsage(out bool valid)
     {
+        valid = false;
         if (!GetSystemTimes(out var idleTime, out var kernelTime, out var userTime)) return 0;
+        var now = Environment.TickCount64;
+        var stale = now - _lastCpuAt > 5000;
+        _lastCpuAt = now;
         var idle = ToUInt64(idleTime);
         var kernel = ToUInt64(kernelTime);
         var user = ToUInt64(userTime);
-        if (_previousIdle is null)
+        if (_previousIdle is null || stale)
         {
             _previousIdle = idle; _previousKernel = kernel; _previousUser = user;
             return 0;
@@ -401,7 +406,8 @@ public sealed class HardwareTelemetryService
         var idleDelta = idle - _previousIdle.Value;
         var totalDelta = (kernel - _previousKernel!.Value) + (user - _previousUser!.Value);
         _previousIdle = idle; _previousKernel = kernel; _previousUser = user;
-        return totalDelta == 0 ? 0 : Math.Clamp((totalDelta - idleDelta) * 100d / totalDelta, 0, 100);
+        valid = totalDelta > 0 && idleDelta <= totalDelta;
+        return !valid ? 0 : Math.Clamp((totalDelta - idleDelta) * 100d / totalDelta, 0, 100);
     }
 
     private static (double? Usage, double? Temperature, string Source) ReadNvidiaTelemetry()

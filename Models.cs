@@ -150,7 +150,7 @@ public sealed record ProcessTerminationResult(
     string Message,
     string? ExecutablePath,
     bool CanReopen);
-public sealed record ProcessMonitorResult(IReadOnlyList<ProcessSnapshot> Processes, double TotalCpuPercent, long TotalMemoryBytes, int RestrictedCount);
+public sealed record ProcessMonitorResult(IReadOnlyList<ProcessSnapshot> Processes, double TotalCpuPercent, long TotalMemoryBytes, int RestrictedCount, bool GameDetected = false);
 public sealed record HardwareTelemetry(
     double CpuPercent,
     double MemoryPercent,
@@ -159,7 +159,7 @@ public sealed record HardwareTelemetry(
     double? CpuTemperatureCelsius,
     string GpuSource,
     long AvailableMemoryBytes = 0,
-    long TotalMemoryBytes = 0);
+    long TotalMemoryBytes = 0, bool CpuValid = false, long GpuSampleAt = 0);
 public sealed record StorageDriveSnapshot(
     string RootPath,
     string VolumeLabel,

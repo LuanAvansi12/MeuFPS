@@ -110,12 +110,70 @@
                   </DockPanel>
                 </Button>
                 <Button MinHeight="60" Margin="0,0,12,8" Click="RestoreSelectedClicked" Style="{StaticResource SecondaryButton}" ToolTip="Restaurar selecionado" AutomationProperties.Name="Restaurar selecionado" Padding="11,8"><ui:ThinIcon Kind="Undo"/></Button>
-                <Button MinHeight="60" Margin="0,0,12,8" x:Name="RefreshButton" AutomationProperties.Name="Atualizar diagnóstico" Click="RefreshClicked" Style="{StaticResource SoftPrimaryButton}" Padding="14,8"><StackPanel Orientation="Horizontal"><ui:ThinIcon Kind="Refresh" Foreground="{StaticResource AccentStrongBrush}" Margin="0,0,8,0"/><TextBlock x:Name="RefreshButtonText" Text="Atualizar diagnóstico"/></StackPanel></Button>
+                <Button MinHeight="60" Margin="0,0,12,8" x:Name="RefreshButton" AutomationProperties.Name="Analisar meu computador" Click="RefreshClicked" Style="{StaticResource SoftPrimaryButton}" Padding="14,8"><StackPanel Orientation="Horizontal"><ui:ThinIcon Kind="Refresh" Foreground="{StaticResource AccentStrongBrush}" Margin="0,0,8,0"/><TextBlock x:Name="RefreshButtonText" Text="Analisar meu computador"/></StackPanel></Button>
                 <Button MinHeight="60" Margin="0,0,12,8" Click="RestoreAllClicked" Style="{StaticResource SecondaryButton}" ToolTip="Restaurar tudo" AutomationProperties.Name="Restaurar tudo" Padding="11,8"><ui:ThinIcon Kind="Refresh"/></Button>
               </WrapPanel>
               <Border Grid.Row="2" Margin="-8,0,0,0" PreviewMouseWheel="SmoothScrollPreviewMouseWheel">
                 <ScrollViewer x:Name="AdjustmentsScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                   <StackPanel>
+                    <Border x:Name="AnalysisPanel" Visibility="Collapsed" Style="{StaticResource TweakCardStyle}" Margin="8,4,8,12">
+                      <StackPanel>
+                        <Button Style="{StaticResource SecondaryButton}" Click="ToggleAnalysis" Background="Transparent" BorderThickness="0" Padding="0,6" HorizontalContentAlignment="Stretch">
+                          <DockPanel>
+                            <ui:ThinIcon x:Name="AnalysisChevron" Kind="ChevronUp" DockPanel.Dock="Right" Width="16" Height="16"/>
+                            <StackPanel Margin="0,0,10,0">
+                              <TextBlock x:Name="AnalysisTitle" FontSize="17" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                              <TextBlock x:Name="AnalysisSummary" Margin="0,4,0,0" TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" AutomationProperties.LiveSetting="Polite"/>
+                            </StackPanel>
+                          </DockPanel>
+                        </Button>
+                        <StackPanel x:Name="AnalysisBody">
+                          <CheckBox x:Name="AnalysisLight" Margin="4,10" Foreground="{StaticResource TextBrush}">
+                            <TextBlock Text="Estou em uso leve, sem jogos ou tarefas pesadas" TextWrapping="Wrap"/>
+                          </CheckBox>
+                          <ItemsControl x:Name="AnalysisResults">
+                            <ItemsControl.ItemTemplate>
+                              <DataTemplate>
+                                <Border BorderThickness="0,1,0,0" BorderBrush="{StaticResource BorderBrush}" Padding="4,12">
+                                  <StackPanel>
+                                    <DockPanel>
+                                      <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Click="FindingInfo" ToolTip="Entender resultado" AutomationProperties.Name="{Binding Title, StringFormat='Detalhes de {0}'}">
+                                        <ui:ThinIcon Kind="Info"/>
+                                      </Button>
+                                      <StackPanel Margin="0,0,8,0">
+                                        <TextBlock Text="{Binding Label}" TextWrapping="Wrap" FontWeight="SemiBold">
+                                          <TextBlock.Style>
+                                            <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+                                              <Setter Property="Foreground" Value="{StaticResource MutedBrush}"/>
+                                              <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Severity}" Value="Problem"><Setter Property="Foreground" Value="{StaticResource DangerBrush}"/></DataTrigger>
+                                                <DataTrigger Binding="{Binding Severity}" Value="Attention"><Setter Property="Foreground" Value="{StaticResource WarningBrush}"/></DataTrigger>
+                                                <DataTrigger Binding="{Binding Severity}" Value="Normal"><Setter Property="Foreground" Value="{StaticResource SuccessBrush}"/></DataTrigger>
+                                              </Style.Triggers>
+                                            </Style>
+                                          </TextBlock.Style>
+                                        </TextBlock>
+                                        <TextBlock Text="{Binding Title}" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,3,0,4"/>
+                                      </StackPanel>
+                                    </DockPanel>
+                                    <TextBlock Text="{Binding Evidence}" TextWrapping="Wrap"/>
+                                    <TextBlock Text="{Binding Advice}" TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" Margin="0,4,0,0"/>
+                                    <Button HorizontalAlignment="Left" Margin="0,8,0,0" Content="{Binding Action}" Click="FindingAction">
+                                      <Button.Style>
+                                        <Style TargetType="Button" BasedOn="{StaticResource SecondaryButton}">
+                                          <Style.Triggers><DataTrigger Binding="{Binding Action}" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers>
+                                        </Style>
+                                      </Button.Style>
+                                    </Button>
+                                  </StackPanel>
+                                </Border>
+                              </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                          </ItemsControl>
+                          <Button x:Name="AnalysisMore" HorizontalAlignment="Left" Margin="0,8,0,0" Style="{StaticResource SecondaryButton}" Click="ToggleFindings"/>
+                        </StackPanel>
+                      </StackPanel>
+                    </Border>
                     <Border Style="{StaticResource TweakCardStyle}" Margin="8,4,8,23" Background="{StaticResource GpuSurfaceBrush}">
                       <Grid>
                         <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>

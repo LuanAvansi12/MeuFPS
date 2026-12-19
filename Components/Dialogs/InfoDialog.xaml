@@ -17,7 +17,7 @@
         <Grid>
           <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
           <StackPanel>
-            <TextBlock Text="Detalhes do ajuste" Foreground="{StaticResource AccentBrush}" FontSize="{StaticResource TypeCaption}" FontWeight="Medium"/>
+            <TextBlock x:Name="DetailHeading" Text="Detalhes do ajuste" Foreground="{StaticResource AccentBrush}" FontSize="{StaticResource TypeCaption}" FontWeight="Medium"/>
             <TextBlock x:Name="TitleText" TextWrapping="Wrap" FontSize="{StaticResource TypeDialogTitle}" FontWeight="SemiBold" Margin="0,4,0,0"/>
           </StackPanel>
           <Button Grid.Column="1" Style="{StaticResource IconButton}" Click="CloseClicked" AutomationProperties.Name="Fechar detalhes"><ui:ThinIcon Kind="Close"/></Button>
@@ -25,7 +25,7 @@
         <TextBlock x:Name="DescriptionText" Grid.Row="1" Foreground="{StaticResource MutedBrush}" FontSize="15" LineHeight="22" TextWrapping="Wrap" Margin="0,20,0,0"/>
         <Border Grid.Row="2" Background="{StaticResource WindowBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="12" Padding="16" Margin="0,18,0,0">
           <StackPanel>
-            <TextBlock Text="O que será alterado" Foreground="{StaticResource AccentBrush}" FontSize="{StaticResource TypeCaption}" FontWeight="Medium"/>
+            <TextBlock x:Name="TechnicalHeading" Text="O que será alterado" Foreground="{StaticResource AccentBrush}" FontSize="{StaticResource TypeCaption}" FontWeight="Medium"/>
             <TextBlock x:Name="TechnicalText" FontSize="{StaticResource TypeBody}" LineHeight="20" TextWrapping="Wrap" Margin="0,8,0,0"/>
             <TextBlock x:Name="RestartText" Foreground="{StaticResource WarningBrush}" FontSize="{StaticResource TypeBody}" LineHeight="20" TextWrapping="Wrap" Margin="0,12,0,0"/>
           </StackPanel>

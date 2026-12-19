@@ -5,6 +5,7 @@ var root = Path.Combine(Path.GetTempPath(), "MeuFPS-restore-test-" + Guid.NewGui
 Directory.CreateDirectory(root);
 try
 {
+    CheckAnalysis();
     var overview = MonitoringDemand.For(true, true, false, false);
     var details = MonitoringDemand.For(true, true, true, false);
     var minimized = MonitoringDemand.For(false, true, true, true);
@@ -244,4 +245,37 @@ finally { Directory.Delete(root, true); }
 static extern uint GetGuiResources(IntPtr handle, uint flags);
 
 static TweakItem NewTweak(string id) => new() { Id=id, Name=id, Description="teste", Hive=RegistryHive.CurrentUser, Path=@"Software\MeuFPS\Tests", ValueName=id };
+static void CheckAnalysis()
+{
+    const long gb = 1L << 30;
+    var readings = Enumerable.Range(0, 12).Select(i => new SensorPoint(i * 2000,
+        new HardwareTelemetry(95, 95, 99, 60, null, "simulado", gb, 16 * gb, i > 0, 1 + i / 3),
+        new MemoryReading(false, 60))).ToList();
+    var processes = Enumerable.Range(0, 3).Select(i => Enumerable.Range(1, 600).Select(pid =>
+        new ProcessPoint(new(pid, DateTime.UnixEpoch), $"App{pid}", pid == 20 ? 22 : 0, gb)).ToArray()).ToList();
+    var sample = new DiagnosticSnapshot(readings, processes, DiagnosticContext.Game, new("Equilibrado", false),
+        [new("D:", "", "", "Local", 4000 * gb, 200 * gb)], []);
+    static DiagnosticSeverity Level(DiagnosticSnapshot s, string title) =>
+        DiagnosticRuleEngine.Evaluate(s).Single(x => x.Title.StartsWith(title)).Severity;
+    Assert(Level(sample, "Processador") == DiagnosticSeverity.Normal && Level(sample, "Placa") == DiagnosticSeverity.Normal,
+        "carga em jogo não confirma gargalo");
+    Assert(Level(sample, "Disco") == DiagnosticSeverity.Normal && Level(sample, "Memória") != DiagnosticSeverity.Problem,
+        "espaço absoluto e RAM ocupada");
+    Assert(Level(sample with { Power = new("Equilibrado", true) }, "Energia") == DiagnosticSeverity.Attention, "bateria em jogo");
+    var light = sample with { Context = DiagnosticContext.Light };
+    Assert(Level(light, "Processador") == DiagnosticSeverity.Attention && Level(light, "Placa") == DiagnosticSeverity.Attention &&
+        Level(light, "Aplicativos") == DiagnosticSeverity.Attention, "carga sustentada em uso leve");
+    processes[2][19] = processes[2][19] with { Id = new(20, DateTime.UnixEpoch.AddSeconds(5)) };
+    Assert(Level(light, "Aplicativos") != DiagnosticSeverity.Attention, "PID reutilizado");
+    Assert(Level(light with { Sensors = [readings[0]] }, "Processador") == DiagnosticSeverity.Unknown, "primeira leitura");
+    var cached = readings.Select(x => x with { Data = x.Data with { GpuSampleAt = 1 } }).ToList();
+    Assert(Level(light with { Sensors = cached }, "Placa") == DiagnosticSeverity.Unknown, "cache não é nova amostra");
+    readings[^1] = readings[^1] with { Pressure = new(true, 99) };
+    Assert(Level(light, "Memória") == DiagnosticSeverity.Problem, "sinal de pressão confirmado");
+    var session = new ComputerAnalysisService();
+    session.Add(new ProcessMonitorResult([], 0, 0, 0, true));
+    Assert(session.Finish(true, default, [], []).Context == DiagnosticContext.Game, "jogo tem precedência");
+    Console.WriteLine("Diagnóstico: cenários simulados com 600 processos aprovados.");
+}
+
 static void Assert(bool condition, string message) { if (!condition) throw new InvalidOperationException(message); }

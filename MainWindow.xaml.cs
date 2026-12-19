@@ -51,7 +51,7 @@ public partial class MainWindow : Window
     private bool _renderingProcesses;
     private bool _preparingProcesses;
     private bool _updatingSelectAll;
-    private bool _refreshingStorage;
+    private bool _refreshingStorage, _storageValid;
     private bool _readingSensors;
     private ISettingsStore _store;
     private readonly ISettingsStore _simulationStore;
@@ -115,7 +115,7 @@ public partial class MainWindow : Window
             await RefreshAllAsync(false);
             if (_monitoring) await RefreshStorageAsync(false);
         };
-        Closed += (_, _) => { _monitoring = false; _monitorTimer.Stop(); };
+        Closed += (_, _) => { _analysisCancel?.Cancel(); _monitoring = false; _monitorTimer.Stop(); };
     }
 
     private void AddCleanupItems()
@@ -144,7 +144,7 @@ public partial class MainWindow : Window
             Status($"Diagnóstico atualizado às {DateTime.Now:HH:mm:ss} • somente leitura");
         }
         catch(Exception ex){Fail("Falha no diagnóstico",ex);}
-        finally{RefreshButtonText.Text="Atualizar diagnóstico";RefreshButton.IsEnabled=true;}
+        finally{RefreshButtonText.Text="Analisar meu computador";RefreshButton.IsEnabled=true;}
     }
 
     private async Task RefreshAdvancedAsync(bool showFeedback = true)
@@ -760,10 +760,12 @@ public partial class MainWindow : Window
     {
         if (_refreshingStorage) return;
         _refreshingStorage = true;
+        _storageValid = false;
         if (RefreshStorageButton is not null) RefreshStorageButton.IsEnabled = false;
         try
         {
             var drives = await Task.Run(_storageDrives.Read);
+            _storageValid = true;
             StorageDrives.Clear();
             foreach (var drive in drives) StorageDrives.Add(drive);
             var total = drives.Sum(drive => drive.TotalBytes);
@@ -816,13 +818,14 @@ public partial class MainWindow : Window
             _ = RefreshAdvancedAsync(false);
         }
 
-        var next = MonitoringDemand.For(ActiveWindow && !_samplingPaused, TelemetryPanel.IsVisible,
+        if (!ActiveWindow || _samplingPaused) _analysisCancel?.Cancel();
+        var next = MonitoringDemand.For(ActiveWindow && !_samplingPaused, TelemetryPanel.IsVisible || _analysis != null,
             MainTabs.SelectedItem == ProcessesTab, SelectedProcessesList.IsVisible && SelectedProcesses.Count > 0);
         var due = periodic ? next : next.ChangesSince(_demand);
         _demand = next;
         _monitorTimer.IsEnabled = next.Sensors || next.Processes;
         if (due.Sensors && !_readingSensors) _ = SampleSensorsAsync();
-        if (due.Processes && !_refreshingProcesses) _processRead = RefreshProcessesAsync();
+        if ((due.Processes || ActiveWindow && !_samplingPaused && _analysis?.NeedsProcesses == true) && !_refreshingProcesses) _processRead = RefreshProcessesAsync();
     }
 
     private async Task SampleSensorsAsync()
@@ -830,7 +833,10 @@ public partial class MainWindow : Window
         _readingSensors = true;
         try
         {
-            var sample = await Task.Run(_hardwareTelemetry.Read);
+            var analysis = _analysis;
+            var (sample, pressure) = await Task.Run(() =>
+                (_hardwareTelemetry.Read(), analysis == null ? default : AnalysisNative.Memory()));
+            if (analysis != null && analysis == _analysis) analysis.Add(sample, pressure);
             if (ActiveWindow && TelemetryPanel.IsVisible) UpdateTelemetry(sample);
         }
         catch (Exception ex) { Fail("Falha na leitura de sensores", ex); }
@@ -843,6 +849,7 @@ public partial class MainWindow : Window
         _refreshingProcesses = true;
         try
         {
+            var analysis = _analysis;
             var showMetadata = MainTabs?.SelectedIndex == 2;
             var liveMetadata = showMetadata
                 ? _processSnapshot.Where(process => process.ExecutablePath is not null && process.Metadata is not null)
@@ -857,6 +864,11 @@ public partial class MainWindow : Window
                 return processes;
             });
             if (!ActiveWindow && !_samplingPaused) return;
+            if (analysis != null && analysis == _analysis)
+            {
+                analysis.Add(result);
+                if (!_demand.Processes && !showFeedback && !_samplingPaused) return;
+            }
             var previous = _processSnapshot.ToDictionary(process => process.Identity);
             _processSnapshot = result.Processes.Select(sample =>
                 previous.TryGetValue(sample.Identity, out var existing) && existing.UpdateFrom(sample) ? existing : sample).ToArray();
@@ -1319,7 +1331,6 @@ public partial class MainWindow : Window
         return null;
     }
 
-    private async void RefreshClicked(object sender,RoutedEventArgs e)=>await RefreshAllAsync();
     private bool ConfirmRealChange(string message)=>MessageBox.Show(message+"\n\nO MeuFPS não promete aumento de FPS sem medição.","MeuFPS — Confirmar alteração real",MessageBoxButton.YesNo,MessageBoxImage.Warning)==MessageBoxResult.Yes;
     private void ShowRestartPanel()
     {
