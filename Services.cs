@@ -343,12 +343,35 @@ public sealed class HardwareTelemetryService
     private ulong? _previousKernel;
     private ulong? _previousUser;
 
+    private readonly Func<(double? Usage, double? Temperature, string Source)> _gpuSensor;
+    private (double? Usage, double? Temperature, string Source)? _gpuSample;
+    private long _gpuRefreshAt;
+
+    public HardwareTelemetryService() : this(ReadNvidiaTelemetry) { }
+
+    internal HardwareTelemetryService(Func<(double?, double?, string)> gpuSensor) => _gpuSensor = gpuSensor;
+
+    internal (double? Usage, double? Temperature, string Source) SampleGpu(long nowMs)
+    {
+        if (_gpuSample is { } cached && nowMs < _gpuRefreshAt) return cached;
+        var sample = _gpuSensor();
+        _gpuSample = sample;
+        _gpuRefreshAt = nowMs + (sample.Usage is null && sample.Temperature is null ? 30000 : 5000);
+        return sample;
+    }
+
+    internal static long ReadAvailableMemory()
+    {
+        var memory = new TelemetryMemoryStatus();
+        return GlobalMemoryStatusEx(memory) ? (long)memory.AvailablePhysical : 0;
+    }
+
     public HardwareTelemetry Read()
     {
         var cpu = ReadCpuUsage();
         var memory = new TelemetryMemoryStatus();
         var memoryPercent = GlobalMemoryStatusEx(memory) ? memory.MemoryLoad : 0d;
-        var (gpu, gpuTemperature, source) = ReadNvidiaTelemetry();
+        var (gpu, gpuTemperature, source) = SampleGpu(Environment.TickCount64);
 
         // O Windows não oferece uma API universal e confiável para a temperatura do processador.
         // Evitamos exibir a zona térmica ACPI como se fosse a temperatura real dos núcleos.
@@ -404,8 +427,12 @@ public sealed class HardwareTelemetryService
                     WindowStyle = ProcessWindowStyle.Hidden
                 });
                 if (process is null) continue;
-                var output = process.StandardOutput.ReadLine();
+                var outputTask = process.StandardOutput.ReadToEndAsync();
+                var errorTask = process.StandardError.ReadToEndAsync();
                 if (!process.WaitForExit(1200)) { try { process.Kill(); } catch { } continue; }
+                if (!Task.WaitAll([outputTask, errorTask], 200)) continue;
+                using var lines = new StringReader(outputTask.Result);
+                var output = lines.ReadLine();
                 if (string.IsNullOrWhiteSpace(output)) continue;
                 var values = output.Split(',', StringSplitOptions.TrimEntries);
                 if (values.Length < 2) continue;

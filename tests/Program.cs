@@ -5,6 +5,28 @@ var root = Path.Combine(Path.GetTempPath(), "MeuFPS-restore-test-" + Guid.NewGui
 Directory.CreateDirectory(root);
 try
 {
+    var overview = MonitoringDemand.For(true, true, false, false);
+    var details = MonitoringDemand.For(true, true, true, false);
+    var minimized = MonitoringDemand.For(false, true, true, true);
+    Assert(MonitoringDemand.Interval == TimeSpan.FromSeconds(2), "intervalo ativo");
+    Assert(overview.Sensors && !overview.Processes && !overview.Metadata, "painel sem processos");
+    Assert(MonitoringDemand.For(true, false, false, false) == default, "painéis ocultos");
+    Assert(MonitoringDemand.For(true, false, true, false) == new MonitoringDemand(false, true, true), "somente processos");
+    Assert(MonitoringDemand.For(true, true, false, true) == new MonitoringDemand(true, true, false), "seleção lateral");
+    Assert(details.ChangesSince(overview) == new MonitoringDemand(false, true, true), "entrada em Processos");
+    Assert(overview.ChangesSince(details) == default && details.ChangesSince(details) == default, "sem duplicação");
+    Assert(minimized == default && details.ChangesSince(minimized) == details, "suspensão e retomada");
+    var reads = 0;
+    var sensors = new HardwareTelemetryService(() => (++reads, 55, "simulação"));
+    for (var ms = 0; ms < 60000; ms += 2000)
+        Assert(sensors.SampleGpu(ms).Temperature == 55, "temperatura em cache");
+    Assert(reads == 10, "limite de consultas GPU em um minuto");
+    var misses = 0;
+    var unavailable = new HardwareTelemetryService(() => { misses++; return (null, null, "N/D"); });
+    for (var ms = 0; ms < 60000; ms += 2000) unavailable.SampleGpu(ms);
+    Assert(misses == 2, "repetição com sensor indisponível");
+    Console.WriteLine($"GPU simulada em 60 s: {reads} consultas disponíveis, {misses} indisponíveis.");
+
     var tweakExisting = NewTweak("existing");
     var store = new SimulationSettingsStore(Path.Combine(root, "simulation.json"));
     store.Write(tweakExisting, 7, RegistryValueKind.DWord);
@@ -174,7 +196,7 @@ try
     }
     Array.Sort(durations);
     Console.WriteLine($"Processos: 600 simulados, filtro/ordenação/agrupamento em {durations[durations.Length / 2]:0.00} ms de mediana (30 execuções de lógica, sem WPF).");
-    var iconPath = Path.Combine(AppContext.BaseDirectory, "MeuFPS.exe");
+    var iconPath = Path.GetFullPath("../../../../bin/IconCenteredV3/MeuFPS.exe", AppContext.BaseDirectory);
     var iconSample = new ProcessSnapshot(92000, "MeuFPS", 0, 0, 0, "Em execução", iconPath);
     var sameIconSample = new ProcessSnapshot(92001, "MeuFPS", 0, 0, 0, "Em execução", iconPath);
     var noMetadata = new Dictionary<string, ProcessMetadata>(StringComparer.OrdinalIgnoreCase);

@@ -38,7 +38,10 @@ public partial class MainWindow : Window
     private readonly List<string> _reopenPaths = [];
     private readonly AdvancedDiagnosticService _advancedDiagnostics = new();
     private readonly ElevatedHypervisorBootReader _hypervisorBootReader = new();
-    private readonly DispatcherTimer _processTimer = new() { Interval = TimeSpan.FromSeconds(2) };
+    private readonly DispatcherTimer _monitorTimer = new() { Interval = MonitoringDemand.Interval };
+    private MonitoringDemand _demand;
+    private bool _monitoring, _advancedRequested, _chartPending, _samplingPaused;
+    private Task _processRead = Task.CompletedTask;
     private IReadOnlyList<ProcessSnapshot> _processSnapshot = [];
     private readonly Queue<double?> _cpuHistory = new();
     private readonly Queue<double?> _gpuHistory = new();
@@ -49,7 +52,7 @@ public partial class MainWindow : Window
     private bool _preparingProcesses;
     private bool _updatingSelectAll;
     private bool _refreshingStorage;
-    private HardwareTelemetry? _lastTelemetry;
+    private bool _readingSensors;
     private ISettingsStore _store;
     private readonly ISettingsStore _simulationStore;
     private readonly ISettingsStore _realStore = new RegistrySettingsStore();
@@ -100,10 +103,19 @@ public partial class MainWindow : Window
         Tweaks.Add(new() { Id="game-dvr-background", Name="Bloquear o gravador de jogos em segundo plano", IconGlyph="\uE714", Description="Pode impedir clipes e gravações em segundo plano.", ImpactLabel="DESATIVA O GAME DVR", Effect="Define o Game DVR como desativado para o usuário atual. Esse controle complementa a opção de capturas da Game Bar e pode impedir clipes e gravações em segundo plano. Não garante aumento de FPS.", Hive=RegistryHive.CurrentUser, Path=@"System\GameConfigStore", ValueName="GameDVR_Enabled", EnabledValue=0, DisabledValue=1 });
         AddCleanupItems();
         Opacity = 0;
-        _processTimer.Tick += async (_, _) => await RefreshProcessesAsync();
-        StateChanged += (_, _) => UpdateMaximizeButton();
-        Loaded += async (_, _) => { Opacity = 1; await RefreshAllAsync(false); await RefreshAdvancedAsync(false); await RefreshProcessesAsync(); await RefreshStorageAsync(false); _processTimer.Start(); };
-        Closed += (_, _) => _processTimer.Stop();
+        _monitorTimer.Tick += (_, _) => ScheduleMonitoring(periodic: true);
+        StateChanged += (_, _) => { UpdateMaximizeButton(); ScheduleMonitoring(); };
+        IsVisibleChanged += (_, _) => ScheduleMonitoring();
+        TelemetryPanel.IsVisibleChanged += (_, _) => ScheduleMonitoring();
+        Loaded += async (_, _) =>
+        {
+            Opacity = 1;
+            _monitoring = true;
+            ScheduleMonitoring();
+            await RefreshAllAsync(false);
+            if (_monitoring) await RefreshStorageAsync(false);
+        };
+        Closed += (_, _) => { _monitoring = false; _monitorTimer.Stop(); };
     }
 
     private void AddCleanupItems()
@@ -140,6 +152,7 @@ public partial class MainWindow : Window
         try
         {
             AdvancedRefreshButton.IsEnabled = false;
+            RefreshAdvancedControlStates();
             AdvancedRefreshButtonText.Text = "Lendo…";
             AdvancedUpdatedText.Text = "Consultando fontes nativas do Windows…";
             var result = await _advancedDiagnostics.ReadAsync();
@@ -347,6 +360,7 @@ public partial class MainWindow : Window
         SyncNavigation(tabs.SelectedIndex);
         WorkspaceScroll?.ScrollToTop();
         if (tabs.SelectedIndex == 2) RenderProcesses();
+        ScheduleMonitoring();
         if (!IsLoaded || !SystemParameters.ClientAreaAnimation) return;
         Dispatcher.BeginInvoke(() =>
         {
@@ -791,6 +805,38 @@ public partial class MainWindow : Window
         FadeIn(showStorage ? StoragePanel : TelemetryPanel, 220);
     }
 
+    private bool ActiveWindow => _monitoring && IsVisible && WindowState != WindowState.Minimized;
+
+    private void ScheduleMonitoring(bool periodic = false)
+    {
+        if (!_monitoring) return;
+        if (ActiveWindow && MainTabs.SelectedIndex == 1 && !_advancedRequested)
+        {
+            _advancedRequested = true;
+            _ = RefreshAdvancedAsync(false);
+        }
+
+        var next = MonitoringDemand.For(ActiveWindow && !_samplingPaused, TelemetryPanel.IsVisible,
+            MainTabs.SelectedItem == ProcessesTab, SelectedProcessesList.IsVisible && SelectedProcesses.Count > 0);
+        var due = periodic ? next : next.ChangesSince(_demand);
+        _demand = next;
+        _monitorTimer.IsEnabled = next.Sensors || next.Processes;
+        if (due.Sensors && !_readingSensors) _ = SampleSensorsAsync();
+        if (due.Processes && !_refreshingProcesses) _processRead = RefreshProcessesAsync();
+    }
+
+    private async Task SampleSensorsAsync()
+    {
+        _readingSensors = true;
+        try
+        {
+            var sample = await Task.Run(_hardwareTelemetry.Read);
+            if (ActiveWindow && TelemetryPanel.IsVisible) UpdateTelemetry(sample);
+        }
+        catch (Exception ex) { Fail("Falha na leitura de sensores", ex); }
+        finally { _readingSensors = false; }
+    }
+
     private async Task RefreshProcessesAsync(bool showFeedback = false)
     {
         if (_refreshingProcesses) return;
@@ -803,15 +849,14 @@ public partial class MainWindow : Window
                     .GroupBy(process => process.ExecutablePath!, StringComparer.OrdinalIgnoreCase)
                     .ToDictionary(group => group.Key, group => group.First().Metadata!, StringComparer.OrdinalIgnoreCase)
                 : null;
-            var samples = await Task.Run(() =>
+            var result = await Task.Run(() =>
             {
                 var processes = _processMonitor.Read();
                 if (liveMetadata is not null)
                     _processMetadata.Enrich(processes.Processes.OrderByDescending(process => process.HasMainWindow), liveMetadata);
-                return (processes, _hardwareTelemetry.Read());
+                return processes;
             });
-            var result = samples.Item1;
-            var telemetry = samples.Item2;
+            if (!ActiveWindow && !_samplingPaused) return;
             var previous = _processSnapshot.ToDictionary(process => process.Identity);
             _processSnapshot = result.Processes.Select(sample =>
                 previous.TryGetValue(sample.Identity, out var existing) && existing.UpdateFrom(sample) ? existing : sample).ToArray();
@@ -819,7 +864,6 @@ public partial class MainWindow : Window
             ProcessesCpuText.Text = $"{result.TotalCpuPercent:0.0}%";
             ProcessesMemoryText.Text = FormatBytes(result.TotalMemoryBytes);
             ProcessesUpdatedText.Text = $"{DateTime.Now:HH:mm:ss} • ao vivo";
-            UpdateTelemetry(telemetry);
             RenderProcesses();
             if (showFeedback) Status("Lista de processos atualizada • somente leitura");
         }
@@ -833,7 +877,6 @@ public partial class MainWindow : Window
 
     private void UpdateTelemetry(HardwareTelemetry telemetry)
     {
-        _lastTelemetry = telemetry;
         AddSample(_cpuHistory, telemetry.CpuPercent);
         AddSample(_gpuHistory, telemetry.GpuPercent);
         AddSample(_memoryHistory, telemetry.MemoryPercent);
@@ -847,14 +890,23 @@ public partial class MainWindow : Window
             ? $"CPU: {cpuTemperature:0} °C"
             : "CPU: sensor não disponível";
 
-        Dispatcher.BeginInvoke(RedrawTelemetryCharts, DispatcherPriority.Loaded);
+        QueueChartRedraw();
     }
 
     private void TelemetryChartSizeChanged(object sender, SizeChangedEventArgs e) =>
-        RedrawTelemetryCharts();
+        QueueChartRedraw();
+
+    private void QueueChartRedraw()
+    {
+        if (_chartPending || !ActiveWindow || !TelemetryPanel.IsVisible) return;
+        _chartPending = true;
+        Dispatcher.BeginInvoke(RedrawTelemetryCharts, DispatcherPriority.Loaded);
+    }
 
     private void RedrawTelemetryCharts()
     {
+        _chartPending = false;
+        if (!ActiveWindow || !TelemetryPanel.IsVisible) return;
         DrawChart(CpuUsageChart, _cpuHistory, 100);
         DrawChart(GpuUsageChart, _gpuHistory, 100);
         DrawChart(MemoryUsageChart, _memoryHistory, 100);
@@ -979,7 +1031,12 @@ public partial class MainWindow : Window
 
     private void ProcessSearchChanged(object sender, TextChangedEventArgs e) => RenderProcesses();
     private void ProcessSortChanged(object sender, SelectionChangedEventArgs e) => RenderProcesses();
-    private async void RefreshProcessesClicked(object sender, RoutedEventArgs e) => await RefreshProcessesAsync(true);
+    private async void RefreshProcessesClicked(object sender, RoutedEventArgs e)
+    {
+        if (_samplingPaused || _refreshingProcesses) return;
+        _processRead = RefreshProcessesAsync(true);
+        await _processRead;
+    }
     private void ProcessSelectionChanged(object sender, RoutedEventArgs e)
     {
         if (_renderingProcesses || _preparingProcesses || sender is not CheckBox { DataContext: ProcessSnapshot process } checkBox)
@@ -1120,7 +1177,6 @@ public partial class MainWindow : Window
 
         _preparingProcesses = true;
         UpdateProcessSelectionUi();
-        var timerStopped = false;
         try
         {
             var mode = _realMode ? "Salve o trabalho aberto. O MeuFPS tentará o fechamento normal primeiro."
@@ -1138,10 +1194,11 @@ public partial class MainWindow : Window
                 return;
             var attentionConfirmed = attention.Select(process => process.Identity).ToHashSet();
 
-            _processTimer.Stop();
-            timerStopped = true;
+            _samplingPaused = true;
+            ScheduleMonitoring();
+            await _processRead;
             PrepareProcessesButtonText.Text = _realMode ? "Fechando…" : "Simulando…";
-            var beforeTelemetry = _realMode ? _lastTelemetry ?? await Task.Run(_hardwareTelemetry.Read) : null;
+            long? beforeTelemetry = _realMode ? HardwareTelemetryService.ReadAvailableMemory() : null;
             var beforeCount = _processSnapshot.Count;
             var results = new List<ProcessTerminationResult>();
             foreach (var process in selected)
@@ -1177,8 +1234,8 @@ public partial class MainWindow : Window
             {
                 await Task.Delay(1200);
                 await RefreshProcessesAsync();
-                var afterTelemetry = _lastTelemetry ?? await Task.Run(_hardwareTelemetry.Read);
-                var memoryDelta = afterTelemetry.AvailableMemoryBytes - beforeTelemetry.AvailableMemoryBytes;
+                var afterTelemetry = HardwareTelemetryService.ReadAvailableMemory();
+                var memoryDelta = afterTelemetry - beforeTelemetry.Value;
                 PreparationReportText.Text = $"{completed}/{selected.Length} encerrado(s) · variação observada na memória disponível {FormatSignedBytes(memoryDelta)} · processos {beforeCount:N0} → {_processSnapshot.Count:N0}.";
                 Status(completed > 0 ? "Preparação concluída." : "Nenhum aplicativo foi encerrado.");
             }
@@ -1193,10 +1250,11 @@ public partial class MainWindow : Window
         catch (Exception ex) { Fail("Falha ao preparar o computador para jogar", ex); }
         finally
         {
+            _samplingPaused = false;
             _preparingProcesses = false;
             PrepareProcessesButtonText.Text = "Preparar para jogar";
             UpdateProcessSelectionUi();
-            if (timerStopped) _processTimer.Start();
+            ScheduleMonitoring();
         }
     }
 
