@@ -27,6 +27,7 @@ try
         foreach (var a in GraphicsSensors.Read())
             Console.WriteLine($"DXCore: tipo {a.Integrated.HasValue}, capacidade {a.Capacity.HasValue}, uso {a.Resident.HasValue}, temperatura {a.Temperature.HasValue}, clock {a.MHz.HasValue}");
     }
+    CheckMatches(root);
     CheckAnalysis();
     CheckDiagnosisView(root);
     var overview = MonitoringDemand.For(true, true, false, false);
@@ -268,6 +269,51 @@ finally { Directory.Delete(root, true); }
 static extern uint GetGuiResources(IntPtr handle, uint flags);
 
 static TweakItem NewTweak(string id) => new() { Id=id, Name=id, Description="teste", Hive=RegistryHive.CurrentUser, Path=@"Software\MeuFPS\Tests", ValueName=id };
+static void CheckMatches(string root)
+{
+    var game = new GameTarget(123, DateTime.UnixEpoch, "Jogo", "local", true);
+    Assert(!game.Matches(123, DateTime.UnixEpoch.AddSeconds(1)), "PID reutilizado na captura");
+    var capture = new PresentMonCapture(game, "teste");
+    var open = new TaskCompletionSource();
+    var end = new TaskCompletionSource();
+    var wait = capture.WaitForEnd(open.Task, end.Task, open.Task);
+    Assert(!wait.IsCompleted, "captura em andamento");
+    capture.Stop();
+    Assert(wait.Wait(1000), "cancelamento da captura");
+    wait = new PresentMonCapture(game, "").WaitForEnd(open.Task, end.Task, open.Task);
+    end.SetResult();
+    Assert(wait.Result == end.Task, "fim do jogo");
+    Assert(FrameStats.Calculate([]) == null && FrameStats.Calculate([float.NaN]) == null, "dados ausentes");
+    Assert(FrameStats.Calculate([10]) is { Low1: null, Low01: null, P99: null }, "sessão curta");
+    var frames = new FrameStream(123, 0);
+    frames.Accept("Application,ProcessID,SwapChainAddress,msBetweenPresents,QPCTime");
+    frames.Accept("app,345,A,90,1");
+    frames.Accept("app,123,B,20,1");
+    frames.Accept("app,123,A,NA,2");
+    for (int i = 1; i <= 1000; i++)
+        frames.Accept($"app,123,A,{(i == 1000 ? 100 : 10)},{i * System.Diagnostics.Stopwatch.Frequency / 100}");
+    Assert(frames.Recent()[0].Fps == 100, "FPS por segundo");
+    var hardware = new HardwarePoint(2, 50, 85, 70, null, 64, [new(1, "GPU", false, 8000, 4000, 64, 1700, null)]);
+    var match = frames.Finish(game, DateTimeOffset.UnixEpoch, 11, [hardware], "teste")!;
+    var stats = match.Stats;
+    Assert(stats.Count == 1000 && stats.Stutters == 1 && stats.P95 == 10 && stats.P99 == 10 &&
+        Math.Abs(stats.Low1!.Value - 1000d / 19) < .001 && stats.Low01 == 10 && stats.Minimum == 10 &&
+        stats.Maximum == 100 && Math.Abs(stats.MeanMs - 10.09) < .001, "estatísticas e quedas");
+    var store = new MatchStore(Path.Combine(root, "partidas"));
+    store.Save(match);
+    var saved = store.Load().Single();
+    Assert(saved.Stats == stats && saved.Hardware.Single().Adapters.Single().Resident == 4000, "persistência");
+    Assert(MetricChange.Between("FPS", 100, 110).Delta.Contains("10") &&
+        MetricChange.Between("FPS", 90, 90).Trend == "Estável", "diferença percentual e estabilidade");
+    var next = match with { Id = Guid.NewGuid(), Stats = stats with { Average = stats.Average * 1.1 } };
+    Assert(MetricChange.Compare(match, next)[0].Trend == "Melhora" &&
+        MetricChange.Compare(match, next with { GameKey = "outro" }).Length == 0 &&
+        MetricChange.Between("ms", 0, 2, true).Delta.Contains("N/D"), "comparação válida");
+    store.Delete(match.Id);
+    Assert(store.Load().Length == 0, "exclusão de sessão simulada");
+    Console.WriteLine("Partidas: CSV, estatísticas, ciclo de captura, histórico e comparação aprovados.");
+}
+
 static void CheckDiagnosisView(string root)
 {
     var run = new DiagnosisRun();
@@ -291,14 +337,30 @@ static void CheckDiagnosisView(string root)
             app.InitializeComponent();
             var view = new MainWindow(root);
             var content = (System.Windows.FrameworkElement)view.Content;
-            Assert(view.MainTabs.Items.Count == 6, "seis abas");
+            Assert(view.MainTabs.Items.Count == 7, "sete abas");
             view.MainTabs.SelectedItem = view.DiagnosisTab;
             var findings = DiagnosticRuleEngine.Evaluate(new([], [], DiagnosticContext.Unknown, default, [],
                 [HardwareInventory.Device("Teste", 43)]));
             Assert(DiagnosisRun.Groups(findings)[0][0].Severity == DiagnosticSeverity.Problem, "prioridade");
             view.Present(findings);
+            var match = new Match(Guid.NewGuid(), "Jogo", "teste", DateTimeOffset.UnixEpoch, 15,
+                FrameStats.Calculate([10,20,10])!, [new(0,100,10), new(1,50,20)], [], "teste", "");
+            view.ShowMatches([match, match with { Id = Guid.NewGuid() }]);
+            Assert(view.Differences.Items.Count == 7 && view.ScoreText.Text.Contains("N/D"), "histórico e comparação WPF");
             foreach (var size in new[] { new System.Windows.Size(640, 600), new System.Windows.Size(1024, 768), new System.Windows.Size(1920, 1080) })
             {
+                view.MainTabs.SelectedItem = view.PerformanceTab;
+                foreach (var panel in new[] { view.LivePane, view.HistoryPane, view.ComparePane })
+                {
+                    view.LivePane.Visibility = view.ComparePane.Visibility = view.HistoryPane.Visibility = System.Windows.Visibility.Collapsed;
+                    panel.Visibility = System.Windows.Visibility.Visible;
+                    content.Measure(size);
+                    content.Arrange(new System.Windows.Rect(size));
+                    content.UpdateLayout();
+                    Assert(view.PerformanceScroll.ViewportWidth > 0 && view.PerformanceScroll.ScrollableWidth < 1 &&
+                        view.NavPerformance.ActualWidth > 0, "largura do desempenho");
+                }
+                view.MainTabs.SelectedItem = view.DiagnosisTab;
                 foreach (var page in new System.Windows.FrameworkElement[] { view.Welcome, view.Working, view.Details, view.Results })
                 {
                     view.Page(page);

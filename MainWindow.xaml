@@ -38,16 +38,19 @@
       </Border>
 
       <DockPanel Grid.Row="1">
-        <Border DockPanel.Dock="Top" HorizontalAlignment="Left" MaxWidth="920" Margin="32,14,16,0" Padding="3"
+        <Border DockPanel.Dock="Top" HorizontalAlignment="Left" MaxWidth="1080" Margin="32,14,16,0" Padding="3"
                 Background="{StaticResource NavigationGlassBrush}" BorderBrush="{StaticResource VioletEdgeBrush}"
                 BorderThickness="1" CornerRadius="13" SnapsToDevicePixels="True">
-          <UniformGrid x:Name="MainNavigation" Columns="6" PreviewKeyDown="MainNavigationPreviewKeyDown">
+          <UniformGrid x:Name="MainNavigation" Columns="7" PreviewKeyDown="MainNavigationPreviewKeyDown">
             <RadioButton x:Name="NavAdjustments" AutomationProperties.Name="Ajustes" GroupName="MainNavigation" IsChecked="True" Tag="0"
                          Click="NavigateTabClicked" Style="{StaticResource NavRadioButton}">
               <DockPanel><ui:ThinIcon DockPanel.Dock="Left" Kind="Settings" Style="{StaticResource NavIcon}"/><TextBlock Text="Ajustes" TextWrapping="Wrap" VerticalAlignment="Center"/></DockPanel>
             </RadioButton>
             <RadioButton x:Name="NavDiagnosis" AutomationProperties.Name="Diagnóstico" GroupName="MainNavigation" Tag="5" Click="NavigateTabClicked" Style="{StaticResource NavRadioButton}">
               <DockPanel><ui:ThinIcon DockPanel.Dock="Left" Kind="Search" Style="{StaticResource NavIcon}"/><TextBlock Text="Diagnóstico" TextWrapping="Wrap" VerticalAlignment="Center"/></DockPanel>
+            </RadioButton>
+            <RadioButton x:Name="NavPerformance" AutomationProperties.Name="Desempenho" GroupName="MainNavigation" Tag="6" Click="NavigateTabClicked" Style="{StaticResource NavRadioButton}">
+              <DockPanel><ui:ThinIcon DockPanel.Dock="Left" Kind="Gamepad" Style="{StaticResource NavIcon}"/><Ellipse x:Name="CaptureLamp" Visibility="Collapsed" Fill="{StaticResource SuccessBrush}" Width="7" Height="7" Margin="0,0,4,0" AutomationProperties.Name="Captura ativa"/><TextBlock Text="Desempenho" TextWrapping="Wrap" VerticalAlignment="Center"/></DockPanel>
             </RadioButton>
             <RadioButton x:Name="NavAdvanced" AutomationProperties.Name="Avançado" GroupName="MainNavigation" Tag="1"
                          Click="NavigateTabClicked" Style="{StaticResource NavRadioButton}">
@@ -750,6 +753,105 @@
                     </ItemsControl>
                   </StackPanel>
                   <TextBlock x:Name="AnalysisNotice" TextWrapping="Wrap" Foreground="{StaticResource WarningBrush}" AutomationProperties.LiveSetting="Polite" Margin="0,8,0,0"/>
+                </StackPanel>
+              </ScrollViewer>
+            </TabItem>
+            <TabItem Header="Desempenho" x:Name="PerformanceTab">
+              <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" x:Name="PerformanceScroll">
+                <StackPanel Margin="16,0,14,12">
+                  <DockPanel Margin="0,4,0,8">
+                    <ui:ThinIcon Kind="Gamepad" Style="{StaticResource VioletTileGlyph}" Margin="0,0,12,0"/>
+                    <TextBlock Text="Desempenho" FontSize="28" FontWeight="SemiBold"/>
+                  </DockPanel>
+                  <WrapPanel Margin="0,0,0,8">
+                    <RadioButton x:Name="PerfMode0" GroupName="PerformanceModes" Style="{StaticResource NavRadioButton}" IsChecked="True" Click="SwitchPerformance"><DockPanel><ui:ThinIcon DockPanel.Dock="Left" Kind="Activity" Style="{StaticResource NavIcon}"/><TextBlock Text="Monitoramento"/></DockPanel></RadioButton>
+                    <RadioButton x:Name="PerfMode1" GroupName="PerformanceModes" Style="{StaticResource NavRadioButton}" IsChecked="False" Click="SwitchPerformance"><DockPanel><ui:ThinIcon DockPanel.Dock="Left" Kind="History" Style="{StaticResource NavIcon}"/><TextBlock Text="Histórico de partidas"/></DockPanel></RadioButton>
+                    <RadioButton x:Name="PerfMode2" GroupName="PerformanceModes" Style="{StaticResource NavRadioButton}" IsChecked="False" Click="SwitchPerformance"><DockPanel><ui:ThinIcon DockPanel.Dock="Left" Kind="Bars" Style="{StaticResource NavIcon}"/><TextBlock Text="Comparar"/></DockPanel></RadioButton>
+                  </WrapPanel>
+                  <TextBlock x:Name="RecordState" FontWeight="SemiBold" Foreground="{StaticResource AccentStrongBrush}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" Margin="0,2,0,8"/>
+                  <StackPanel x:Name="LivePane">
+                    <Border Style="{StaticResource TweakCardStyle}" Background="{StaticResource PanelBrush}">
+                      <StackPanel>
+                        <TextBlock Text="Jogo ou janela em execução" FontWeight="SemiBold"/>
+                        <ComboBox x:Name="GamePicker" AutomationProperties.Name="Selecionar jogo" Style="{StaticResource GlassComboBox}" DisplayMemberPath="Label" Margin="0,5,0,10" />
+                        <WrapPanel>
+                          <Button x:Name="RecordButton" Content="Iniciar captura" Click="ToggleRecording" Style="{StaticResource SoftPrimaryButton}" Margin="0,0,8,6"/>
+                          <Button x:Name="ScanGamesButton" Content="Atualizar jogos" Click="ScanGames" Style="{StaticResource SecondaryButton}" Margin="0,0,0,6"/>
+                        </WrapPanel>
+                        <TextBlock Text="A captura continua ao minimizar e termina quando o jogo fecha. Sem sobreposição na partida." Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap"/>
+                      </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource TweakCardStyle}">
+                      <StackPanel>
+                        <UniformGrid Columns="3">
+                          <StackPanel><TextBlock Text="FPS" Foreground="{StaticResource MutedBrush}"/><TextBlock x:Name="LiveFps" Text="—" FontWeight="SemiBold" FontSize="23"/></StackPanel>
+                          <StackPanel><TextBlock Text="Quadro (ms)" Foreground="{StaticResource MutedBrush}"/><TextBlock x:Name="LiveMs" Text="—" FontWeight="SemiBold" FontSize="23"/></StackPanel>
+                          <StackPanel><TextBlock Text="Duração" Foreground="{StaticResource MutedBrush}"/><TextBlock x:Name="LiveTime" Text="—" FontWeight="SemiBold" FontSize="23"/></StackPanel>
+                        </UniformGrid>
+                        <TextBlock Text="FPS por segundo · últimos 60 s" Margin="0,14,0,6" Foreground="{StaticResource MutedBrush}"/>
+                      <Grid Height="96" Background="{StaticResource WindowBrush}" ClipToBounds="True" SizeChanged="GraphSizeChanged">
+                        <Polyline x:Name="LiveGraph" Stroke="{StaticResource AccentStrongBrush}" StrokeThickness="2" StrokeLineJoin="Round"/>
+                      </Grid>
+                        <TextBlock x:Name="LiveHardware" TextWrapping="Wrap" Margin="0,10,0,0"/>
+                      </StackPanel>
+                    </Border>
+                  </StackPanel>
+                  <StackPanel x:Name="HistoryPane" Visibility="Collapsed">
+                    <TextBlock Text="Partidas recentes · até 50 sessões ou 32 MiB" TextWrapping="Wrap"/>
+                    <ComboBox x:Name="HistoryPicker" AutomationProperties.Name="Partida" Style="{StaticResource GlassComboBox}" DisplayMemberPath="Label" Margin="0,5,0,10" SelectionChanged="PickHistory"/>
+                    <TextBlock x:Name="EmptyHistory" Text="Nenhuma partida salva. Inicie uma captura em Monitoramento para ver os resultados aqui." TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}"/>
+                    <Border x:Name="HistoryCard" Visibility="Collapsed" Style="{StaticResource TweakCardStyle}">
+                      <StackPanel>
+                        <TextBlock x:Name="MatchTitle" FontSize="19" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                        <TextBlock x:Name="ScoreText" Margin="0,10,0,0" TextWrapping="Wrap" LineHeight="23"/>
+                        <TextBlock Text="FPS por segundo" Margin="0,14,0,6" Foreground="{StaticResource MutedBrush}"/>
+                      <Grid Height="96" Background="{StaticResource WindowBrush}" ClipToBounds="True" SizeChanged="GraphSizeChanged">
+                        <Polyline x:Name="FpsGraph" Stroke="{StaticResource AccentStrongBrush}" StrokeThickness="2" StrokeLineJoin="Round"/>
+                      </Grid>
+                        <TextBlock Text="Tempo médio por quadro (ms)" Margin="0,14,0,6" Foreground="{StaticResource MutedBrush}"/>
+                      <Grid Height="96" Background="{StaticResource WindowBrush}" ClipToBounds="True" SizeChanged="GraphSizeChanged">
+                        <Polyline x:Name="TimeGraph" Stroke="{StaticResource AccentStrongBrush}" StrokeThickness="2" StrokeLineJoin="Round"/>
+                      </Grid>
+                        <TextBlock Text="Explore os sensores ao longo da partida" Margin="0,12,0,4"/>
+                        <Slider x:Name="Timeline" Minimum="0" TickFrequency="1" IsSnapToTickEnabled="True" ValueChanged="Scrub" AutomationProperties.Name="Segundo da partida"/>
+                        <TextBlock x:Name="Moment" TextWrapping="Wrap" LineHeight="22"/>
+                        <TextBlock x:Name="ObservedSettings" Margin="0,12,0,8" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap"/>
+                        <Button x:Name="DeleteMatchButton" Click="DeleteMatch" HorizontalAlignment="Left" Style="{StaticResource DangerButton}" Content="Excluir partida"/>
+                      </StackPanel>
+                    </Border>
+                  </StackPanel>
+                  <StackPanel x:Name="ComparePane" Visibility="Collapsed">
+                    <TextBlock Text="Partida de referência"/>
+                    <ComboBox x:Name="BasePicker" AutomationProperties.Name="Partida de referência" Style="{StaticResource GlassComboBox}" DisplayMemberPath="Label" Margin="0,5,0,10" SelectionChanged="PickBase"/>
+                    <TextBlock Text="Outra partida do mesmo jogo"/>
+                    <ComboBox x:Name="OtherPicker" AutomationProperties.Name="Outra partida" Style="{StaticResource GlassComboBox}" DisplayMemberPath="Label" Margin="0,5,0,10" SelectionChanged="PickOther"/>
+                    <TextBlock x:Name="CompareNote" TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" Margin="0,4,0,10"/>
+                    <ItemsControl x:Name="Differences">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                          <Border Style="{StaticResource TweakCardStyle}" Background="{StaticResource PanelBrush}" Padding="14,10">
+                            <Grid>
+                              <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+                              <StackPanel><TextBlock Text="{Binding Name}" TextWrapping="Wrap" FontWeight="SemiBold"/><TextBlock Text="{Binding Values}" TextWrapping="Wrap"/></StackPanel>
+                              <StackPanel Grid.Column="1" HorizontalAlignment="Right">
+                                <TextBlock Text="{Binding Trend}" TextAlignment="Right" FontWeight="SemiBold">
+                                  <TextBlock.Style><Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+                                    <Setter Property="Foreground" Value="{StaticResource MutedBrush}"/>
+                                    <Style.Triggers>
+                                      <DataTrigger Binding="{Binding Trend}" Value="Melhora"><Setter Property="Foreground" Value="{StaticResource SuccessBrush}"/></DataTrigger>
+                                      <DataTrigger Binding="{Binding Trend}" Value="Piora"><Setter Property="Foreground" Value="{StaticResource WarningBrush}"/></DataTrigger>
+                                    </Style.Triggers>
+                                  </Style></TextBlock.Style>
+                                </TextBlock>
+                                <TextBlock Text="{Binding Delta}" TextWrapping="Wrap"/>
+                              </StackPanel>
+                            </Grid>
+                          </Border>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </StackPanel>
+                  <TextBlock x:Name="PerformanceNotice" Foreground="{StaticResource WarningBrush}" TextWrapping="Wrap" Margin="0,10,0,0"/>
                 </StackPanel>
               </ScrollViewer>
             </TabItem>

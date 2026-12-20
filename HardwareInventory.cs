@@ -35,6 +35,38 @@ internal static class HardwareInventory
         finally { Marshal.ReleaseComObject(fields); }
     }
 
+    // Only consume an already exposed sensor. Do not start a hardware provider.
+    internal static List<(string Name, double Value)> CpuTemperatures()
+    {
+        var result = new List<(string, double)>();
+        object? locator = null, provider = null, sensors = null;
+        try
+        {
+            locator = Activator.CreateInstance(Type.GetTypeFromProgID("WbemScripting.SWbemLocator")!);
+            provider = ((dynamic)locator!).ConnectServer(".", @"root\LibreHardwareMonitor");
+            sensors = ((dynamic)provider).ExecQuery("SELECT Identifier,Name,Value FROM Sensor WHERE SensorType='Temperature'");
+            foreach (object sensor in (dynamic)sensors)
+            {
+                try
+                {
+                    var id = Field(sensor, "Identifier") as string ?? "";
+                    if (!id.StartsWith("/intelcpu/") && !id.StartsWith("/amdcpu/")) continue;
+                    double value = Convert.ToDouble(Field(sensor, "Value"));
+                    if (value is > 0 and < 150) result.Add((Value(Field(sensor, "Name")), value));
+                }
+                finally { Marshal.ReleaseComObject(sensor); }
+            }
+        }
+        catch (Exception) { }
+        finally
+        {
+            if (sensors != null) Marshal.ReleaseComObject(sensors);
+            if (provider != null) Marshal.ReleaseComObject(provider);
+            if (locator != null) Marshal.ReleaseComObject(locator);
+        }
+        return result;
+    }
+
     internal static DiagnosticFinding[] Read(string? game, CancellationToken token)
     {
         var items = new List<DiagnosticFinding>();
@@ -75,34 +107,10 @@ internal static class HardwareInventory
             }
             catch (Exception ex) when (ex is COMException or ArgumentException) { }
 
-            // Only consume a sensor already exposed by a running provider. Never start it.
-            object? provider = null;
-            try
-            {
-                provider = ((dynamic)locator!).ConnectServer(".", @"root\LibreHardwareMonitor");
-                var sensors = ((dynamic)provider).ExecQuery("SELECT Identifier,Name,Value FROM Sensor WHERE SensorType='Temperature'");
-                try
-                {
-                    var temperatures = new List<string>();
-                    foreach (object sensor in sensors)
-                    {
-                        try
-                        {
-                            var id = Field(sensor, "Identifier") as string ?? "";
-                            if ((id.StartsWith("/intelcpu/") || id.StartsWith("/amdcpu/")) &&
-                                Convert.ToDouble(Field(sensor, "Value")) is > 0 and < 150)
-                                temperatures.Add($"{Field(sensor, "Name")}: {Field(sensor, "Value"):0.#} °C");
-                        }
-                        finally { Marshal.ReleaseComObject(sensor); }
-                    }
-                    if (temperatures.Count > 0)
-                        Add("Processador", "Temperatura da CPU", string.Join(" · ", temperatures.Take(6)),
-                            "A temperatura isolada não confirma redução térmica.", "Sensor WMI existente · LibreHardwareMonitor");
-                }
-                finally { Marshal.ReleaseComObject(sensors); }
-            }
-            catch (Exception) { }
-            finally { if (provider != null) Marshal.ReleaseComObject(provider); }
+            var temperatures = CpuTemperatures();
+            if (temperatures.Count > 0)
+                Add("Processador", "Temperatura da CPU", string.Join(" · ", temperatures.Take(6).Select(t => $"{t.Name}: {t.Value:0.#} °C")),
+                    "A temperatura isolada não confirma redução térmica.", "Sensor WMI existente · LibreHardwareMonitor");
             if (!items.Any(i => i.Title == "Temperatura da CPU"))
                 Add("Processador", "Temperatura da CPU", Missing, "Nenhum sensor compatível de CPU disponível. Zonas ACPI não representam os núcleos.", "WMI");
             Query("Memória", "Módulos", "Win32_PhysicalMemory", "DeviceLocator,Capacity,ConfiguredClockSpeed,Speed", m =>

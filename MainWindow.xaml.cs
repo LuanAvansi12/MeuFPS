@@ -122,6 +122,7 @@ public partial class MainWindow : Window
             await RefreshAllAsync(false);
             if (_monitoring) await RefreshStorageAsync(false);
         };
+        Closing += FinishCaptureOnClose;
         Closed += (_, _) => { _analysisCancel?.Cancel(); _monitoring = false; _monitorTimer.Stop(); };
     }
 
@@ -367,6 +368,7 @@ public partial class MainWindow : Window
         SyncNavigation(tabs.SelectedIndex);
         WorkspaceScroll?.ScrollToTop();
         if (tabs.SelectedIndex == 2) RenderProcesses();
+        if (tabs.SelectedIndex == 6 && IsLoaded) OpenPerformance();
         ScheduleMonitoring();
         if (!IsLoaded || !SystemParameters.ClientAreaAnimation) return;
         Dispatcher.BeginInvoke(() =>
@@ -402,7 +404,7 @@ public partial class MainWindow : Window
     {
         if (e.OriginalSource is not RadioButton current) return;
 
-        RadioButton[] buttons = [NavAdjustments, NavDiagnosis, NavAdvanced, NavProcesses, NavCleanup, NavActivities];
+        RadioButton[] buttons = [NavAdjustments, NavDiagnosis, NavPerformance, NavAdvanced, NavProcesses, NavCleanup, NavActivities];
         var index = Array.IndexOf(buttons, current);
         var target = e.Key switch
         {
@@ -422,7 +424,7 @@ public partial class MainWindow : Window
 
     private void WorkspaceScrollSizeChanged(object sender, SizeChangedEventArgs e)
     {
-        MainNavigation.Columns = e.NewSize.Width < 870 ? 3 : 6;
+        MainNavigation.Columns = e.NewSize.Width < 1000 ? 4 : 7;
         var monitorWidth = Math.Clamp(e.NewSize.Width * 0.26, 320, 445);
         var stacked = e.NewSize.Width < 1050;
         MonitorColumn.Width = new GridLength(stacked ? 0 : monitorWidth);
@@ -461,9 +463,10 @@ public partial class MainWindow : Window
         NavCleanup.IsChecked = selectedIndex == 3;
         NavActivities.IsChecked = selectedIndex == 4;
         NavDiagnosis.IsChecked = selectedIndex == 5;
+        NavPerformance.IsChecked = selectedIndex == 6;
         if (HeaderSectionText is not null)
         {
-            var sections = new[] { "Ajustes principais", "Controles avançados", "Processos", "Limpeza", "Atividades", "Diagnóstico" };
+            var sections = new[] { "Ajustes principais", "Controles avançados", "Processos", "Limpeza", "Atividades", "Diagnóstico", "Desempenho" };
             HeaderSectionText.Text = selectedIndex >= 0 && selectedIndex < sections.Length ? sections[selectedIndex] : "Central de desempenho";
             if (IsLoaded) FadeIn(HeaderSectionText, 160);
         }
@@ -834,8 +837,9 @@ public partial class MainWindow : Window
             MainTabs.SelectedItem == ProcessesTab, SelectedProcessesList.IsVisible && SelectedProcesses.Count > 0);
         var due = periodic ? next : next.ChangesSince(_demand);
         _demand = next;
-        _monitorTimer.IsEnabled = next.Sensors || next.Processes;
-        if (due.Sensors && !_readingSensors) _ = SampleSensorsAsync();
+        _monitorTimer.IsEnabled = next.Sensors || next.Processes || _capture != null;
+        if (_capture != null && ActiveWindow && PerformanceTab.IsSelected) UpdateLive();
+        if ((due.Sensors || periodic && _capture != null) && !_readingSensors) _ = SampleSensorsAsync();
         if ((due.Processes || ActiveWindow && !_samplingPaused && _analysis?.NeedsProcesses == true) && !_refreshingProcesses) _processRead = RefreshProcessesAsync();
     }
 
@@ -845,10 +849,22 @@ public partial class MainWindow : Window
         try
         {
             var analysis = _analysis;
-            var collectGraphics = analysis?.NeedsGraphics == true;
+            var capture = _capture;
+            var at = capture?.Seconds ?? 0;
+            var collectGraphics = analysis?.NeedsGraphics == true || capture?.NeedsGraphics == true;
             var (sample, pressure, adapters) = await Task.Run(() =>
-                (_hardwareTelemetry.Read(), analysis == null ? default : AnalysisNative.Memory(),
-                 collectGraphics ? GraphicsSensors.Read() : null));
+            {
+                var telemetry = _hardwareTelemetry.Read();
+                if (capture != null && telemetry.CpuTemperatureCelsius == null)
+                    telemetry = telemetry with { CpuTemperatureCelsius = capture.ReadTemperature() };
+                return (telemetry, analysis == null ? default : AnalysisNative.Memory(),
+                    collectGraphics ? GraphicsSensors.Read() : null);
+            });
+            if (capture != null && capture == _capture)
+            {
+                var point = capture.Sample(at, sample, adapters);
+                if (ActiveWindow && LivePane.IsVisible) LiveHardware.Text = Sensors(point);
+            }
             if (analysis != null && analysis == _analysis)
             {
                 analysis.Add(sample, pressure);
