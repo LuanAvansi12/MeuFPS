@@ -86,23 +86,23 @@ internal static class AnalysisNative
     [StructLayout(LayoutKind.Sequential)]
     private struct PowerStatus { public byte Ac, Flag, Percent, Saver; public uint Life, Full; }
 
+    internal static Guid ActivePlan()
+    {
+        if (PowerGetActiveScheme(IntPtr.Zero, out var ptr) != 0 || ptr == IntPtr.Zero) return Guid.Empty;
+        try { return Marshal.PtrToStructure<Guid>(ptr); }
+        finally { LocalFree(ptr); }
+    }
+
     internal static PowerReading Power()
     {
-        string? plan = null;
-        if (PowerGetActiveScheme(IntPtr.Zero, out var ptr) == 0 && ptr != IntPtr.Zero)
-        {
-            try
-            {
-                plan = Marshal.PtrToStructure<Guid>(ptr).ToString() switch
+        var plan = ActivePlan().ToString() switch
                 {
+                    "00000000-0000-0000-0000-000000000000" => null,
                     "381b4222-f694-41f0-9685-ff5bb260df2e" => "Equilibrado",
                     "8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c" => "Alto desempenho",
                     "a1841308-3541-4fab-bc81-f71556f20b4a" => "Economia de energia",
                     _ => "Plano personalizado"
                 };
-            }
-            finally { LocalFree(ptr); }
-        }
         return new(plan, GetSystemPowerStatus(out var status) && status.Ac <= 1 ? status.Ac == 0 : null);
     }
 

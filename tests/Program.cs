@@ -27,6 +27,7 @@ try
         foreach (var a in GraphicsSensors.Read())
             Console.WriteLine($"DXCore: tipo {a.Integrated.HasValue}, capacidade {a.Capacity.HasValue}, uso {a.Resident.HasValue}, temperatura {a.Temperature.HasValue}, clock {a.MHz.HasValue}");
     }
+    CheckTurbo(root);
     CheckMatches(root);
     CheckAnalysis();
     CheckDiagnosisView(root);
@@ -73,7 +74,7 @@ try
 
     var detector = new ReadOnlyRegistrySettingsStore();
     var detectionProbe = NewTweak("read-only-detection-" + Guid.NewGuid().ToString("N"));
-    Assert(!detector.Read(detectionProbe).Exists, "a leitura de uma configuração inexistente retornou um valor");
+    if (!args.Contains("--simulation")) Assert(!detector.Read(detectionProbe).Exists, "a leitura de uma configuração inexistente retornou um valor");
     var writeBlocked = false;
     try { detector.Write(detectionProbe, 1, RegistryValueKind.DWord); }
     catch (NotSupportedException) { writeBlocked = true; }
@@ -114,6 +115,8 @@ try
     var cleanupResult = cleanupService.Execute(CleanupKind.MeuFpsLogs);
     Assert(cleanupResult.DeletedFiles == 2 && cleanupResult.Failures == 0, "a limpeza isolada dos arquivos de teste falhou");
     Assert(!File.Exists(Path.Combine(cleanupData, "meufps.log")) && !File.Exists(Path.Combine(cleanupData, "meufps.log.cleared")), "a limpeza de teste deixou resíduos");
+    if (!args.Contains("--simulation"))
+    {
     foreach (var kind in new[] { CleanupKind.UserTemp, CleanupKind.WindowsTemp, CleanupKind.CrashDumps, CleanupKind.WerArchive, CleanupKind.ChromeCache, CleanupKind.EdgeCache, CleanupKind.RecycleBin, CleanupKind.DeliveryOptimization, CleanupKind.DefenderHistory })
     {
         var readOnlyScan = cleanupService.Scan(kind);
@@ -133,6 +136,7 @@ try
     Assert(storageDrives.Count > 0, "nenhuma unidade de armazenamento pronta foi detectada");
     Assert(storageDrives.All(drive => drive.TotalBytes > 0 && drive.FreeBytes >= 0), "capacidade de armazenamento inválida");
 
+    }
     var protectedProcess = ProcessSafetyService.Classify(Environment.ProcessId, "MeuFPS", Environment.ProcessPath, true, 1, false);
     Assert(!protectedProcess.CanTerminate, "o próprio MeuFPS não foi protegido contra encerramento");
     var selectableProcess = ProcessSafetyService.Classify(90001, "EditorTeste", @"C:\Apps\EditorTeste.exe", true, 1, false);
@@ -269,6 +273,55 @@ finally { Directory.Delete(root, true); }
 static extern uint GetGuiResources(IntPtr handle, uint flags);
 
 static TweakItem NewTweak(string id) => new() { Id=id, Name=id, Description="teste", Hive=RegistryHive.CurrentUser, Path=@"Software\MeuFPS\Tests", ValueName=id };
+static void CheckTurbo(string root)
+{
+    var plans = new TestPlans();
+    var turbo = new TurboService(root, plans);
+    var first = plans.Current;
+    var options = new TurboOptions(true, true, true, "Discord.exe, Steam", plans.Boost);
+    var favorite = new ProcessSnapshot(8512, "Discord", 90, 10, 1, "", @"C:\Apps\Discord.exe", true, 1,
+        safety: ProcessSafetyAssessment.Selectable("simulado"), startedAtUtc: DateTime.UnixEpoch);
+    Assert(options.Keep(favorite) && !(options with { Favorites = "" }).Keep(favorite), "favoritos");
+    Assert(options.Keep(new ProcessSnapshot(60, "Sistema", 99, 1, 1, "")), "proteções");
+    turbo.Activate(options, first);
+    Assert(turbo.Active && turbo.Light && turbo.Pending && plans.Current == plans.Boost, "ativação");
+    turbo.Restore();
+    Assert(!turbo.Pending && !turbo.Light && plans.Current == first, "desativação");
+    turbo.Activate(options, first);
+    new TurboService(root, plans).Restore();
+    Assert(plans.Current == first, "recuperação após interrupção");
+    var recovered = new TurboService(root, plans);
+    recovered.Activate(options, first);
+    var custom = plans.Current = Guid.NewGuid();
+    recovered.Restore();
+    Assert(plans.Current == custom, "mudança independente");
+    plans.Fail = true;
+    try { recovered.Activate(options, custom); } catch (IOException) { }
+    Assert(recovered.Pending && !recovered.Active, "falha parcial");
+    plans.Fail = false;
+    recovered.Restore();
+
+    var run = new TestRun();
+    var manager = new StartupPrograms(root, run, x => x.Hash == "simulado");
+    var row = new StartupRow("App", "App", "Fornecedor", "Run", "Opcional", "", true, null, new("App", "exemplo", "simulado"));
+    manager.Change(row, false);
+    Assert(run.Command == "exemplo", "cancelamento");
+    manager.Change(row, true);
+    Assert(run.Command == null, "inicialização desabilitada");
+    var restore = row with { Registered = false };
+    run.Command = "outro";
+    try { manager.Change(restore, true); } catch (InvalidOperationException) { }
+    Assert(run.Command == "outro", "não sobrescrever nova entrada");
+    run.Command = null;
+    manager.Change(restore, true);
+    Assert(run.Command == "exemplo", "restauração");
+    Assert(!StartupPrograms.Describe("Desconhecido", "", "Run", true).Editable, "origem desconhecida");
+    run.Denied = true;
+    try { manager.Change(row, true); } catch (UnauthorizedAccessException) { }
+    Assert(run.Command == "exemplo", "acesso negado");
+    Console.WriteLine("Turbo e Inicialização: simulação aprovada.");
+}
+
 static void CheckMatches(string root)
 {
     var game = new GameTarget(123, DateTime.UnixEpoch, "Jogo", "local", true);
@@ -349,6 +402,25 @@ static void CheckDiagnosisView(string root)
             Assert(view.Differences.Items.Count == 7 && view.ScoreText.Text.Contains("N/D"), "histórico e comparação WPF");
             foreach (var size in new[] { new System.Windows.Size(640, 600), new System.Windows.Size(1024, 768), new System.Windows.Size(1920, 1080) })
             {
+                view.MainTabs.SelectedIndex = 0;
+                view.TurboEditor.Visibility = System.Windows.Visibility.Visible;
+                content.Measure(size);
+                content.Arrange(new System.Windows.Rect(size));
+                content.UpdateLayout();
+                Assert(view.AdjustmentsScroll.ScrollableWidth < 1 && view.TurboAction.ActualWidth > 0 &&
+                    view.TurboFavorites.ActualWidth > 0, "Turbo responsivo");
+                view.MainTabs.SelectedItem = view.ProcessesTab;
+                view.RunningPanel.Visibility = System.Windows.Visibility.Collapsed;
+                view.StartupPanel.Visibility = System.Windows.Visibility.Visible;
+                view.StartupList.ItemsSource = new[] { new StartupRow("App", "Programa de teste", "Fornecedor", "Run",
+                    "Opcional", "Explicação da entrada de inicialização", true, null, new("App", "teste", "simulado")) };
+                content.Measure(size);
+                content.Arrange(new System.Windows.Rect(size));
+                content.UpdateLayout();
+                Assert(view.StartupList.ActualWidth > 0 && view.StartupList.ItemContainerGenerator.ContainerFromIndex(0) != null,
+                    "lista de inicialização responsiva");
+                view.RunningPanel.Visibility = System.Windows.Visibility.Visible;
+                view.StartupPanel.Visibility = System.Windows.Visibility.Collapsed;
                 view.MainTabs.SelectedItem = view.PerformanceTab;
                 foreach (var panel in new[] { view.LivePane, view.HistoryPane, view.ComparePane })
                 {
@@ -451,3 +523,19 @@ static void CheckAnalysis()
 }
 
 static void Assert(bool condition, string message) { if (!condition) throw new InvalidOperationException(message); }
+
+sealed class TestPlans : IPowerPlans
+{
+    public Guid Current = Guid.NewGuid(), Boost = Guid.NewGuid();
+    public bool Fail;
+    public Guid Active() => Current;
+    public PowerPlan[] Plans() => [new(Boost, "Teste")];
+    public void Apply(Guid id) { if (Fail) throw new IOException(); Current = id; }
+}
+sealed class TestRun : IUserRun
+{
+    public string? Command = "exemplo";
+    public bool Denied;
+    public string? Read(string key) => Denied ? throw new UnauthorizedAccessException() : Command;
+    public void Change(StartupBackup entry, bool enable) => Command = enable ? entry.Command : null;
+}

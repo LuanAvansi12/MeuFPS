@@ -89,6 +89,7 @@ public partial class MainWindow : Window
             _realMode = false;
         }
         InitializeComponent(); DataContext = this;
+        InitTurbo();
         LogsList.PreviewMouseWheel += SmoothScrollPreviewMouseWheel;
         _simulationBackups = new(Path.Combine(_dataDir, "backup.json"));
         _realBackups = new(Path.Combine(_dataDir, "real-backup.json"));
@@ -833,8 +834,8 @@ public partial class MainWindow : Window
 
         if (!ActiveWindow || _samplingPaused) _analysisCancel?.Cancel();
         if (_analysisCancel != null) UpdateObservation();
-        var next = MonitoringDemand.For(ActiveWindow && !_samplingPaused, TelemetryPanel.IsVisible || _analysis != null,
-            MainTabs.SelectedItem == ProcessesTab, SelectedProcessesList.IsVisible && SelectedProcesses.Count > 0);
+        var next = MonitoringDemand.For(ActiveWindow && !_samplingPaused, (TelemetryPanel.IsVisible && !_turbo.Light) || _analysis != null,
+            MainTabs.SelectedItem == ProcessesTab && RunningPanel.IsVisible, SelectedProcessesList.IsVisible && SelectedProcesses.Count > 0);
         var due = periodic ? next : next.ChangesSince(_demand);
         _demand = next;
         _monitorTimer.IsEnabled = next.Sensors || next.Processes || _capture != null;
@@ -883,7 +884,7 @@ public partial class MainWindow : Window
         try
         {
             var analysis = _analysis;
-            var showMetadata = MainTabs?.SelectedIndex == 2;
+            var showMetadata = MainTabs?.SelectedIndex == 2 && RunningPanel.IsVisible;
             var liveMetadata = showMetadata
                 ? _processSnapshot.Where(process => process.ExecutablePath is not null && process.Metadata is not null)
                     .GroupBy(process => process.ExecutablePath!, StringComparer.OrdinalIgnoreCase)
@@ -987,7 +988,7 @@ public partial class MainWindow : Window
         try
         {
             _processSelection.Reconcile(_processSnapshot);
-            if (MainTabs?.SelectedItem != ProcessesTab)
+            if (MainTabs?.SelectedItem != ProcessesTab || StartupMode.IsChecked == true)
             {
                 UpdateProcessSelectionUi();
                 return;
@@ -1131,7 +1132,7 @@ public partial class MainWindow : Window
 
     private async void SuggestProcessesClicked(object sender, RoutedEventArgs e)
     {
-        if (_preparingProcesses) return;
+        if (_preparingProcesses || _turboBusy) return;
         var candidates = AutomaticProcessCandidateSelector.Select(_processSnapshot);
         if (candidates.Count == 0)
         {
@@ -1145,7 +1146,7 @@ public partial class MainWindow : Window
 
     private async void ReviewProcessProfileClicked(object sender, RoutedEventArgs e)
     {
-        if (_preparingProcesses) return;
+        if (_preparingProcesses || _turboBusy) return;
         var review = ProcessProfileMatching.Review(_processProfile.Load(), _processSnapshot);
         var ambiguous = review.AmbiguousNames.Count == 0 ? "" :
             "\nSelecione manualmente os executáveis destes nomes ambíguos e salve o perfil:\n" + string.Join(", ", review.AmbiguousNames) + "\n";
@@ -1160,7 +1161,7 @@ public partial class MainWindow : Window
 
     private async void SaveProcessProfileClicked(object sender, RoutedEventArgs e)
     {
-        if (_preparingProcesses) return;
+        if (_preparingProcesses || _turboBusy) return;
         var selected = _processSnapshot.Where(_processSelection.Contains).ToArray();
         var names = selected.Select(process => process.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var paths = selected.Select(process => process.ExecutablePath).OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
@@ -1216,7 +1217,7 @@ public partial class MainWindow : Window
 
     private async void PrepareForGamingClicked(object sender, RoutedEventArgs e)
     {
-        if (_preparingProcesses) return;
+        if (_preparingProcesses || _turboBusy) return;
         var selected = _processSnapshot.Where(_processSelection.Contains).ToArray();
         if (selected.Length == 0) return;
 

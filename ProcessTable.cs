@@ -182,7 +182,7 @@ internal sealed class ProcessMetadataCache
         }
     }
 
-    private static ProcessMetadata Read(string path)
+    internal static ProcessMetadata Read(string path)
     {
         try
         {

@@ -114,6 +114,37 @@
               <Border Grid.Row="2" Margin="-8,0,0,0" PreviewMouseWheel="SmoothScrollPreviewMouseWheel">
                 <ScrollViewer x:Name="AdjustmentsScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                   <StackPanel>
+                    <Border Style="{StaticResource TweakCardStyle}" Margin="8,4,8,12" Background="{StaticResource PanelBrush}">
+                      <StackPanel>
+                        <DockPanel>
+                          <Border Style="{StaticResource VioletIconTile}" Margin="0,0,14,0"><ui:ThinIcon Kind="Bolt" Style="{StaticResource VioletTileGlyph}"/></Border>
+                          <TextBlock x:Name="TurboStatus" DockPanel.Dock="Right" Text="Desativado" MaxWidth="145" VerticalAlignment="Center" TextWrapping="Wrap" FontWeight="SemiBold" AutomationProperties.LiveSetting="Polite"/>
+                          <StackPanel Margin="0,0,10,0">
+                            <TextBlock Text="Modo Turbo" FontSize="21" FontWeight="SemiBold"/>
+                            <TextBlock Text="Prepare o PC para jogar com ajustes temporários e aplicativos escolhidos por você." Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                          </StackPanel>
+                        </DockPanel>
+                        <WrapPanel Margin="0,14,0,0">
+                          <Button x:Name="TurboAction" Click="ToggleTurbo" Style="{StaticResource SoftPrimaryButton}" Content="Ativar Modo Turbo" Margin="0,0,8,6"/>
+                          <Button x:Name="TurboCustomize" Click="CustomizeTurbo" Style="{StaticResource SecondaryButton}" Content="Personalizar" Margin="0,0,8,6"/>
+                        </WrapPanel>
+                        <ProgressBar x:Name="TurboProgress" Height="5" Visibility="Collapsed" Foreground="{StaticResource AccentBrush}"/>
+                        <TextBlock x:Name="TurboReport" TextWrapping="Wrap" Foreground="{StaticResource AccentStrongBrush}" AutomationProperties.LiveSetting="Polite"/>
+                        <StackPanel x:Name="TurboEditor" Visibility="Collapsed" Margin="0,10,0,0">
+                          <CheckBox x:Name="TurboLight" Style="{StaticResource ToggleSwitch}" Content="Reduzir consumo do MeuFPS"/>
+                          <TextBlock Text="Pausa o painel ao vivo fora de análises e capturas. A lista de processos continua disponível." TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" Margin="0,3,0,10"/>
+                          <CheckBox x:Name="TurboClose" Style="{StaticResource ToggleSwitch}" Content="Fechar apenas os selecionados" Margin="0,3"/>
+                          <Button Style="{StaticResource SecondaryButton}" HorizontalAlignment="Left" Click="GoProcesses" Content="Selecionar em Processos" Margin="0,6"/>
+                          <CheckBox x:Name="TurboReopen" Style="{StaticResource ToggleSwitch}" Content="Oferecer reabertura ao desativar" Margin="0,4"/>
+                          <TextBlock Text="Favoritos a preservar · nomes separados por vírgula" TextWrapping="Wrap" Margin="0,10,0,4"/>
+                          <TextBox x:Name="TurboFavorites" Style="{StaticResource GlassTextBox}" AutomationProperties.Name="Aplicativos favoritos" TextWrapping="Wrap"/>
+                          <TextBlock Text="Plano de energia temporário" Margin="0,12,0,4"/>
+                          <ComboBox x:Name="TurboPlan" DisplayMemberPath="Name" Style="{StaticResource GlassComboBox}" AutomationProperties.Name="Plano temporário"/>
+                          <TextBlock x:Name="TurboEnergy" TextWrapping="Wrap" Foreground="{StaticResource WarningBrush}" Margin="0,6"/>
+                          <Button Content="Salvar preferências" Click="SaveTurbo" Style="{StaticResource SoftPrimaryButton}" HorizontalAlignment="Left"/>
+                        </StackPanel>
+                      </StackPanel>
+                    </Border>
                     <Border Style="{StaticResource TweakCardStyle}" Margin="8,4,8,23" Background="{StaticResource GpuSurfaceBrush}">
                       <Grid>
                         <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
@@ -248,7 +279,61 @@
             </Grid></Border></TabItem>
 
             <TabItem x:Name="ProcessesTab" Header="Processos">
-              <Border Style="{StaticResource WorkspacePanel}">
+              <DockPanel>
+                <WrapPanel DockPanel.Dock="Top" Margin="8,0,0,6">
+                  <RadioButton x:Name="RunningMode" Style="{StaticResource NavRadioButton}" IsChecked="True" Content="Processos em execução" Click="SwitchProcesses"/>
+                  <RadioButton x:Name="StartupMode" Style="{StaticResource NavRadioButton}" Content="Inicialização" Click="SwitchProcesses"/>
+                </WrapPanel>
+                <Border x:Name="StartupPanel" Style="{StaticResource WorkspacePanel}" Visibility="Collapsed">
+                  <DockPanel>
+                    <StackPanel DockPanel.Dock="Top">
+                      <TextBlock Text="Inicialização" FontSize="24" FontWeight="SemiBold"/>
+                      <TextBlock Text="O registro indica uma solicitação de início. O Windows pode bloqueá-la. Ative o interruptor para restaurar o que foi desativado aqui." TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}"/>
+                      <TextBlock x:Name="StartupStatus" Margin="0,8" TextWrapping="Wrap" Foreground="{StaticResource AccentStrongBrush}" AutomationProperties.LiveSetting="Polite"/>
+                      <DockPanel><Button Content="Atualizar" DockPanel.Dock="Right" Click="SwitchProcesses" Style="{StaticResource SecondaryButton}"/>
+                        <TextBox x:Name="StartupSearch" Style="{StaticResource GlassTextBox}" ToolTip="Pesquisar nome ou fabricante" AutomationProperties.Name="Pesquisar inicialização" TextChanged="FilterStartup"/>
+                      </DockPanel>
+                      <WrapPanel Margin="0,5">
+                        <ComboBox x:Name="StartupFilter" SelectedIndex="0" Style="{StaticResource GlassComboBox}" SelectionChanged="FilterStartup" AutomationProperties.Name="Filtrar situação" MinWidth="180">
+                          <ComboBoxItem Content="Todos"/>
+                          <ComboBoxItem Content="Registrados"/>
+                          <ComboBoxItem Content="Desativados"/>
+                          <ComboBoxItem Content="Editáveis"/>
+                          <ComboBoxItem Content="Opcional"/>
+                          <ComboBoxItem Content="Requer atenção"/>
+                          <ComboBoxItem Content="Recomendado manter"/>
+                          <ComboBoxItem Content="Protegido"/>
+                          <ComboBoxItem Content="Não verificado"/>
+                        </ComboBox>
+                        <ComboBox x:Name="StartupSort" SelectedIndex="0" Style="{StaticResource GlassComboBox}" SelectionChanged="FilterStartup" AutomationProperties.Name="Ordenar" MinWidth="150">
+                          <ComboBoxItem Content="Nome"/><ComboBoxItem Content="Origem"/><ComboBoxItem Content="Classificação"/>
+                        </ComboBox>
+                      </WrapPanel>
+                    </StackPanel>
+                    <ListView x:Name="StartupList" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ItemContainerStyle="{StaticResource PassiveListItem}" VirtualizingPanel.VirtualizationMode="Recycling">
+                      <ListView.ItemTemplate><DataTemplate>
+                        <Border BorderThickness="0,0,0,1" BorderBrush="{StaticResource BorderBrush}" Padding="4,12">
+                          <DockPanel>
+                            <Grid Width="28" Height="28" Margin="0,0,12,0">
+                              <ui:ThinIcon Kind="Monitor" Foreground="{StaticResource AccentBrush}">
+                                <ui:ThinIcon.Style><Style TargetType="ui:ThinIcon"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding Icon}" Value="{x:Null}"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></ui:ThinIcon.Style>
+                              </ui:ThinIcon>
+                              <Image Source="{Binding Icon}"/>
+                            </Grid>
+                            <CheckBox DockPanel.Dock="Right" Style="{StaticResource ToggleSwitch}" Visibility="{Binding ToggleVisibility}" IsChecked="{Binding Enabled, Mode=OneWay}" Click="ChangeStartup" AutomationProperties.Name="{Binding Name}" ToolTip="{Binding Advice}"/>
+                            <StackPanel>
+                              <TextBlock Text="{Binding Name}" TextWrapping="Wrap" FontWeight="SemiBold" FontSize="16"/>
+                              <TextBlock Text="{Binding Detail}" TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" Margin="0,3"/>
+                              <TextBlock Text="{Binding Category}" Foreground="{StaticResource AccentStrongBrush}" FontWeight="SemiBold"/>
+                              <TextBlock Text="{Binding Advice}" TextWrapping="Wrap"/>
+                            </StackPanel>
+                          </DockPanel>
+                        </Border>
+                      </DataTemplate></ListView.ItemTemplate>
+                    </ListView>
+                  </DockPanel>
+                </Border>
+              <Border x:Name="RunningPanel" Style="{StaticResource WorkspacePanel}">
                 <Grid>
                   <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
                   <StackPanel Margin="0,0,0,10">
@@ -457,6 +542,7 @@
                   </Border>
                 </Grid>
               </Border>
+              </DockPanel>
             </TabItem>
 
             <TabItem x:Name="CleanupTab" Header="Limpeza"><Border Style="{StaticResource WorkspacePanel}"><Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
@@ -881,7 +967,7 @@
           <Grid>
             <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
             <Button x:Name="MonitoringAccordionButton" Grid.Row="0" Style="{StaticResource RailHeaderButton}" Click="MonitoringAccordionClicked" Margin="0,0,0,7">
-              <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="42"/><ColumnDefinition/><ColumnDefinition Width="24"/></Grid.ColumnDefinitions><ui:ThinIcon Kind="Bars" Style="{StaticResource VioletTileGlyph}" HorizontalAlignment="Left" Width="28" Height="28"/><StackPanel Grid.Column="1" Margin="0,0,8,0"><TextBlock Text="Monitoramento em tempo real" TextWrapping="Wrap" FontSize="16" FontWeight="SemiBold"/><TextBlock Text="CPU, GPU, memória e processos" TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" FontSize="{StaticResource TypeCaption}"/></StackPanel><ui:ThinIcon x:Name="MonitoringAccordionChevron" Grid.Column="2" Style="{StaticResource RailHeaderChevron}" Kind="ChevronUp"/></Grid>
+              <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="42"/><ColumnDefinition/><ColumnDefinition Width="24"/></Grid.ColumnDefinitions><ui:ThinIcon Kind="Bars" Style="{StaticResource VioletTileGlyph}" HorizontalAlignment="Left" Width="28" Height="28"/><StackPanel Grid.Column="1" Margin="0,0,8,0"><TextBlock x:Name="MonitorHeading" Text="Monitoramento em tempo real" TextWrapping="Wrap" FontSize="16" FontWeight="SemiBold"/><TextBlock Text="CPU, GPU, memória e processos" TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" FontSize="{StaticResource TypeCaption}"/></StackPanel><ui:ThinIcon x:Name="MonitoringAccordionChevron" Grid.Column="2" Style="{StaticResource RailHeaderChevron}" Kind="ChevronUp"/></Grid>
             </Button>
             <Button x:Name="StorageAccordionButton" Grid.Row="1" Style="{StaticResource RailHeaderButton}" Click="StorageAccordionClicked" Opacity="0.9" Margin="0,0,0,13">
               <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="42"/><ColumnDefinition/><ColumnDefinition Width="24"/></Grid.ColumnDefinitions><ui:ThinIcon Kind="HardDrive" Style="{StaticResource VioletTileGlyph}" HorizontalAlignment="Left" Width="28" Height="28"/><StackPanel Grid.Column="1" Margin="0,0,8,0"><TextBlock Text="Armazenamento" FontSize="16" FontWeight="SemiBold"/><TextBlock Text="Capacidade e espaço livre dos discos" TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" FontSize="{StaticResource TypeCaption}"/></StackPanel><ui:ThinIcon x:Name="StorageAccordionChevron" Grid.Column="2" Style="{StaticResource RailHeaderChevron}" Kind="ChevronDown"/></Grid>
