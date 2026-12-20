@@ -5,6 +5,28 @@ var root = Path.Combine(Path.GetTempPath(), "MeuFPS-restore-test-" + Guid.NewGui
 Directory.CreateDirectory(root);
 try
 {
+    Assert(HardwareInventory.Device("GPU", 22).Severity == DiagnosticSeverity.Attention &&
+        HardwareInventory.Device("GPU", 43).Severity == DiagnosticSeverity.Problem, "dispositivo desativado e falha");
+    Assert(HardwareInventory.Preference("GpuPreference=2;") == "Alto desempenho" &&
+        HardwareInventory.Preference(null) == "N/D" && HardwareInventory.Value(0) == "N/D", "preferências e dados ausentes");
+    var dedicated = new AdapterSample(1, "NVIDIA", false, 8000000000, 7900000000, 65, 2000, 85);
+    var integrated = new AdapterSample(2, "AMD", true, 0, null, null, null, null);
+    var warm = dedicated with { Temperature = 87, MHz = 1750 };
+    var findings = DiagnosticRuleEngine.GraphicsFindings([new(0, [dedicated, integrated]),
+        new(6000, [warm]), new(12000, [warm with { MHz = 1400 }])]).ToArray();
+    Assert(findings.Length == 2 && findings[0].Severity == DiagnosticSeverity.Attention &&
+        findings[1].Severity == DiagnosticSeverity.Unknown, "sensores separados por adaptador");
+    Assert(DiagnosticRuleEngine.GraphicsFindings([new(0, [dedicated])]).Single().Severity == DiagnosticSeverity.Normal,
+        "VRAM alta não comprova falha");
+    Assert(DiagnosticRuleEngine.GraphicsFindings([]).Single().Evidence == "N/D", "GPU ausente");
+    if (args.Contains("--inventory"))
+    {
+        var inventory = HardwareInventory.Read(null, CancellationToken.None);
+        Console.WriteLine(string.Join(", ", inventory.GroupBy(x => x.Category).Select(g =>
+            $"{g.Key}: {g.Count(x => x.Evidence != "N/D")}/{g.Count()}")));
+        foreach (var a in GraphicsSensors.Read())
+            Console.WriteLine($"DXCore: tipo {a.Integrated.HasValue}, capacidade {a.Capacity.HasValue}, uso {a.Resident.HasValue}, temperatura {a.Temperature.HasValue}, clock {a.MHz.HasValue}");
+    }
     CheckAnalysis();
     var overview = MonitoringDemand.For(true, true, false, false);
     var details = MonitoringDemand.For(true, true, true, false);

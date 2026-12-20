@@ -132,8 +132,8 @@
                             <TextBlock Text="Estou em uso leve, sem jogos ou tarefas pesadas" TextWrapping="Wrap"/>
                           </CheckBox>
                           <ItemsControl x:Name="AnalysisResults">
-                            <ItemsControl.ItemTemplate>
-                              <DataTemplate>
+                            <ItemsControl.Resources>
+                              <DataTemplate x:Key="FindingTemplate">
                                 <Border BorderThickness="0,1,0,0" BorderBrush="{StaticResource BorderBrush}" Padding="4,12">
                                   <StackPanel>
                                     <DockPanel>
@@ -157,7 +157,16 @@
                                       </StackPanel>
                                     </DockPanel>
                                     <TextBlock Text="{Binding Evidence}" TextWrapping="Wrap"/>
-                                    <TextBlock Text="{Binding Advice}" TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" Margin="0,4,0,0"/>
+                                    <TextBlock Text="{Binding Advice}" TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" Margin="0,4,0,0">
+                                      <TextBlock.Style>
+                                        <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+                                          <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Category}" Value="Drivers"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+                                            <DataTrigger Binding="{Binding Category}" Value="Inicialização"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+                                          </Style.Triggers>
+                                        </Style>
+                                      </TextBlock.Style>
+                                    </TextBlock>
                                     <Button HorizontalAlignment="Left" Margin="0,8,0,0" Content="{Binding Action}" Click="FindingAction">
                                       <Button.Style>
                                         <Style TargetType="Button" BasedOn="{StaticResource SecondaryButton}">
@@ -167,6 +176,25 @@
                                     </Button>
                                   </StackPanel>
                                 </Border>
+                              </DataTemplate>
+                            </ItemsControl.Resources>
+                            <ItemsControl.ItemTemplate>
+                              <DataTemplate>
+                                <Expander Header="{Binding Heading}" IsExpanded="{Binding Open, Mode=OneTime}"
+                                          Foreground="{StaticResource AccentStrongBrush}" Margin="0,6,0,0"
+                                          HorizontalContentAlignment="Stretch" Padding="4">
+                                  <ItemsControl ItemTemplate="{StaticResource FindingTemplate}">
+                                    <ItemsControl.Style>
+                                      <Style TargetType="ItemsControl">
+                                        <Style.Triggers>
+                                          <DataTrigger Binding="{Binding IsExpanded, RelativeSource={RelativeSource AncestorType=Expander}}" Value="True">
+                                            <Setter Property="ItemsSource" Value="{Binding Rows}"/>
+                                          </DataTrigger>
+                                        </Style.Triggers>
+                                      </Style>
+                                    </ItemsControl.Style>
+                                  </ItemsControl>
+                                </Expander>
                               </DataTemplate>
                             </ItemsControl.ItemTemplate>
                           </ItemsControl>

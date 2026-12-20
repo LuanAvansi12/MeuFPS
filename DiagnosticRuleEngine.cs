@@ -6,6 +6,33 @@ internal static class DiagnosticRuleEngine
 {
     private const long GiB = 1L << 30;
 
+    internal static IEnumerable<DiagnosticFinding> GraphicsFindings(GraphicsPoint[] points)
+    {
+        const string category = "Placas de vídeo";
+        var adapters = points.OrderBy(p => p.Time).SelectMany(p => p.Adapters).GroupBy(a => a.Id).ToArray();
+        if (adapters.Length == 0)
+            yield return new DiagnosticFinding("GPU · tipo, VRAM, frequência e temperatura", Unknown, "N/D",
+                "O Windows ou o driver não forneceu os sensores por adaptador.", "DXCore") { Category = category };
+        foreach (var group in adapters)
+        {
+            var a = group.Last();
+            var type = a.Integrated switch { true => "integrada", false => "dedicada", _ => "tipo N/D" };
+            var thermal = group.Where(x => x.Temperature.HasValue && x.Warning.HasValue && x.MHz.HasValue).ToArray();
+            var hot = thermal.Length >= 2 && thermal.TakeLast(2).All(x => x.Temperature >= x.Warning);
+            var drop = hot && thermal[^1].MHz < thermal[0].MHz;
+            static string Metric(double? value, string unit) => value is null ? "N/D" : $"{value:0.#} {unit}";
+            var memory = $"VRAM em uso: {Metric(a.Resident / 1048576d, "MiB")} · capacidade dedicada: {Metric(a.Capacity / 1048576d, "MiB")}";
+            var readings = $"{Metric(a.MHz, "MHz")} · {Metric(a.Temperature, "°C")}";
+            var advice = hot ? (drop ? "O clock caiu enquanto a temperatura atingia a faixa de alerta. " :
+                "O sensor atingiu a faixa de alerta em leituras sucessivas. ") + "Confira a refrigeração. A causa da limitação não está confirmada."
+                : a.Integrated == true ? "Vídeo integrado também usa RAM compartilhada. A capacidade dedicada não é o limite total."
+                : "Uso alto de VRAM ou variação de frequência não comprova gargalo.";
+            var level = hot ? Attention : a.Resident == null || a.Capacity == null || a.Temperature == null || a.MHz == null ? Unknown : Normal;
+            yield return new DiagnosticFinding($"{a.Name} · {type}", level, $"{memory} · {readings}", advice,
+                $"DXCore, PDH e WDDM · motor 0 · alerta do driver: {Metric(a.Warning, "°C")}") { Category = category };
+        }
+    }
+
     // Screening thresholds only. Utilization never confirms a fault.
     internal static DiagnosticFinding[] Evaluate(DiagnosticSnapshot s)
     {
@@ -79,6 +106,7 @@ internal static class DiagnosticRuleEngine
         results.Add(new("Aplicativos e processos", top is null || heavy && !light && !game ? Unknown : heavy && light ? Attention : Normal, detail,
             "Consumo não significa desperdício. Confira a função do aplicativo e salve seu trabalho antes de fechar algo.",
             "Três amostras da mesma instância por PID e início · memória residente", 2));
+        results.AddRange(GraphicsFindings(s.Graphics));
         results.AddRange(s.Settings);
         return results.OrderBy(r => r.Severity).ToArray();
     }

@@ -721,6 +721,7 @@ public partial class MainWindow : Window
             return;
         }
 
+        _analysisGame = picker.FileName;
         GameGpuExecutableText.Text = $"Executável selecionado: {picker.FileName}";
         GameGpuExecutableText.Visibility = Visibility.Visible;
         GameGpuInstructions.Visibility = Visibility.Visible;
@@ -834,9 +835,15 @@ public partial class MainWindow : Window
         try
         {
             var analysis = _analysis;
-            var (sample, pressure) = await Task.Run(() =>
-                (_hardwareTelemetry.Read(), analysis == null ? default : AnalysisNative.Memory()));
-            if (analysis != null && analysis == _analysis) analysis.Add(sample, pressure);
+            var collectGraphics = analysis?.NeedsGraphics == true;
+            var (sample, pressure, adapters) = await Task.Run(() =>
+                (_hardwareTelemetry.Read(), analysis == null ? default : AnalysisNative.Memory(),
+                 collectGraphics ? GraphicsSensors.Read() : null));
+            if (analysis != null && analysis == _analysis)
+            {
+                analysis.Add(sample, pressure);
+                if (adapters != null) analysis.AddGraphics(adapters);
+            }
             if (ActiveWindow && TelemetryPanel.IsVisible) UpdateTelemetry(sample);
         }
         catch (Exception ex) { Fail("Falha na leitura de sensores", ex); }

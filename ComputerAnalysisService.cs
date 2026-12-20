@@ -8,6 +8,7 @@ internal enum DiagnosticContext { Unknown, Light, Game }
 internal sealed record DiagnosticFinding(string Title, DiagnosticSeverity Severity, string Evidence,
     string Advice, string Source, int? Tab = null)
 {
+    public string Category { get; init; } = "Desempenho e sistema";
     public string Label => Severity switch
     {
         DiagnosticSeverity.Problem => "×  Problema confirmado",
@@ -23,7 +24,13 @@ internal record struct MemoryReading(bool? Low, double? Commit);
 internal record struct SensorPoint(long Time, HardwareTelemetry Data, MemoryReading Pressure);
 internal record struct ProcessPoint(ProcessIdentity Id, string Name, double? Cpu, long? Bytes);
 internal sealed record DiagnosticSnapshot(List<SensorPoint> Sensors, List<ProcessPoint[]> Processes,
-    DiagnosticContext Context, PowerReading Power, StorageDriveSnapshot[] Drives, DiagnosticFinding[] Settings);
+    DiagnosticContext Context, PowerReading Power, StorageDriveSnapshot[] Drives, DiagnosticFinding[] Settings)
+{
+    internal GraphicsPoint[] Graphics { get; init; } = [];
+}
+
+// Relative timestamps allow future frame events to share the observation timeline.
+internal readonly record struct GraphicsPoint(long Time, AdapterSample[] Adapters);
 
 // One bounded observation, fed by the existing UI sampling loop.
 internal sealed class ComputerAnalysisService
@@ -31,7 +38,15 @@ internal sealed class ComputerAnalysisService
     private readonly long _start = Environment.TickCount64;
     private readonly List<SensorPoint> _sensors = [];
     private readonly List<ProcessPoint[]> _processes = [];
-    private long _nextProcess;
+    private long _nextProcess, _nextGraphics;
+    private readonly List<GraphicsPoint> _graphics = [];
+    internal bool NeedsGraphics => Environment.TickCount64 >= _nextGraphics;
+
+    internal void AddGraphics(AdapterSample[] adapters)
+    {
+        _nextGraphics = Environment.TickCount64 + 5000;
+        _graphics.Add(new(Environment.TickCount64 - _start, adapters));
+    }
     private bool _game;
     internal bool NeedsProcesses => Environment.TickCount64 >= _nextProcess;
     internal static readonly TimeSpan Duration = TimeSpan.FromSeconds(25);
@@ -55,7 +70,7 @@ internal sealed class ComputerAnalysisService
     internal DiagnosticSnapshot Finish(bool light, PowerReading power, StorageDriveSnapshot[] drives,
         DiagnosticFinding[] settings) => new(_sensors, _processes,
             _game ? DiagnosticContext.Game : light && _processes.Count >= 2 ? DiagnosticContext.Light : DiagnosticContext.Unknown,
-            power, drives, settings);
+            power, drives, settings) { Graphics = _graphics.ToArray() };
 }
 
 internal static class AnalysisNative
