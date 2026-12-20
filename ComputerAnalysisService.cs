@@ -40,6 +40,8 @@ internal sealed class ComputerAnalysisService
     private readonly List<ProcessPoint[]> _processes = [];
     private long _nextProcess, _nextGraphics;
     private readonly List<GraphicsPoint> _graphics = [];
+    internal bool HasGraphics => _graphics.Any(p => p.Adapters.Length > 0) || _sensors.Any(p => p.Data.GpuPercent.HasValue);
+    internal bool HasProcesses => _processes.Any(p => p.Length > 0);
     internal bool NeedsGraphics => Environment.TickCount64 >= _nextGraphics;
 
     internal void AddGraphics(AdapterSample[] adapters)

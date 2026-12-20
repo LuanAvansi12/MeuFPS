@@ -1,5 +1,4 @@
 using System.Windows;
-using System.Windows.Automation;
 using System.Windows.Controls;
 
 namespace MeuFPS;
@@ -10,44 +9,54 @@ public partial class MainWindow
     private Task<DiagnosticFinding[]>? _inventory;
     private ComputerAnalysisService? _analysis;
     private CancellationTokenSource? _analysisCancel;
-    private DiagnosticFinding[] _findings = [];
+    private readonly DiagnosisRun _run = new();
+    private readonly System.Diagnostics.Stopwatch _elapsed = new();
+    private TimeSpan _observationStart;
+    private Task<PowerReading>? _powerRead;
+    private bool _hardwareReady;
 
     private async void RefreshClicked(object sender, RoutedEventArgs e)
     {
-        if (_analysisCancel != null) { _analysisCancel.Cancel(); return; }
+        if (!_run.Request()) return;
+        var previous = Results.Visibility == Visibility.Visible ? Results : (FrameworkElement)Welcome;
         using var stop = new CancellationTokenSource();
-        _analysisCancel = stop;
         try
         {
-            AnalysisPanel.Visibility = Visibility.Visible;
-            AnalysisBody.Visibility = Visibility.Visible;
-            AnalysisChevron.Kind = "ChevronUp";
+            var accepted = await ConfirmProcessReviewAsync("Deseja analisar seu computador?",
+                "Vamos verificar o hardware, os aplicativos e as configurações do Windows. A observação leva cerca de 25 segundos. Nenhuma configuração será alterada.",
+                "Confirmar análise", section: "DIAGNÓSTICO");
+            if (!_run.Confirm(accepted && ActiveWindow && !_samplingPaused)) return;
+            _analysisCancel = stop;
+            _elapsed.Restart();
+            _hardwareReady = false;
+            _powerRead = null;
+            AnalysisNotice.Text = "";
+            Page(Working);
             AnalysisTitle.Text = "Identificando seu hardware…";
-            AnalysisSummary.Text = "Somente leitura · nenhuma configuração será alterada.";
-            AnalysisResults.ItemsSource = null;
-            AnalysisMore.Visibility = Visibility.Collapsed;
-            AnalysisLight.IsChecked = false;
-            AnalysisLight.Visibility = Visibility.Visible;
-            AdjustmentsScroll.ScrollToTop();
+            Meter.IsIndeterminate = true;
+            UpdateObservation();
             await RefreshAllAsync(false);
             stop.Token.ThrowIfCancellationRequested();
-            RefreshButtonText.Text = "Cancelar análise";
-            RefreshButton.SetValue(AutomationProperties.NameProperty, "Cancelar análise");
-            AnalysisTitle.Text = "Verificando o uso de recursos…";
-            AnalysisSummary.Text = "Observação de 25 segundos. Minimizar cancela a análise.";
-            var session = _analysis = new ComputerAnalysisService();
-            ScheduleMonitoring();
-            var delay = Task.Delay(ComputerAnalysisService.Duration, stop.Token);
+            _hardwareReady = true;
+            AnalysisTitle.Text = "Observando o uso de recursos";
             var game = _analysisGame;
             var token = stop.Token;
-            if (_inventory is not { IsCompleted: false })
-                _inventory = Task.Run(() => HardwareInventory.Read(game, token), token);
-            var power = Task.Run(AnalysisNative.Power, stop.Token);
+            if (_inventory is { IsCompleted: false })
+                await _inventory.ContinueWith(_ => { }, TaskScheduler.Default).WaitAsync(TimeSpan.FromSeconds(3), token);
+            _inventory = Task.Run(() => HardwareInventory.Read(game, token), token);
+            var power = _powerRead = Task.Run(AnalysisNative.Power, token);
             if (!_refreshingStorage) _ = RefreshStorageAsync(false);
-            await delay;
-            _analysis = null;
+            _observationStart = _elapsed.Elapsed;
+            var session = _analysis = new ComputerAnalysisService();
+            Meter.IsIndeterminate = false;
             ScheduleMonitoring();
-            AnalysisTitle.Text = "Analisando as informações…";
+            await Task.Delay(ComputerAnalysisService.Duration, token);
+            _graphicsAvailable = session.HasGraphics;
+            _processesAvailable = session.HasProcesses;
+            _analysis = null;
+            Meter.IsIndeterminate = true;
+            ScheduleMonitoring();
+            AnalysisTitle.Text = "Interpretando as leituras…";
             var local = !_storageValid
                 ? [] : StorageDrives.Where(d => d.Type == "Local").ToArray();
             RefreshStates();
@@ -67,7 +76,7 @@ public partial class MainWindow
             settings = [.. settings, .. inventory];
             var snapshot = session.Finish(AnalysisLight.IsChecked == true,
                 power.IsCompletedSuccessfully ? power.Result : default, local, settings);
-            _findings = await Task.Run(() => DiagnosticRuleEngine.Evaluate(snapshot), stop.Token);
+            var findings = await Task.Run(() => DiagnosticRuleEngine.Evaluate(snapshot), stop.Token);
             stop.Token.ThrowIfCancellationRequested();
             var context = snapshot.Context switch
             {
@@ -75,56 +84,123 @@ public partial class MainWindow
                 DiagnosticContext.Light => "Uso leve informado",
                 _ => "Contexto indeterminado"
             };
-            AnalysisTitle.Text = "Resultado da análise";
-            var categories = _findings.GroupBy(f => f.Category).ToArray();
-            var alerts = _findings.Count(f => f.Severity is DiagnosticSeverity.Problem or DiagnosticSeverity.Attention);
-            var missing = _findings.Count(f => f.Severity == DiagnosticSeverity.Unknown);
-            AnalysisSummary.Text = $"{context} · {DateTime.Now:HH:mm} · {categories.Length} categorias · {alerts} alertas · {missing} com dados insuficientes";
-            ShowFindings(false);
+            var date = DateTime.Now.ToString("dd/MM/yyyy · HH:mm");
+            Present(findings);
+            AnalysisSummary.Text = $"{context} · {date}";
+            LastAnalysis.Text = $"Última análise nesta sessão: {date}";
+            Previous.Visibility = Visibility.Visible;
+            Page(Results);
             Status("Análise concluída · somente leitura");
         }
         catch (OperationCanceledException)
         {
-            AnalysisTitle.Text = "Análise cancelada";
-            AnalysisSummary.Text = "Inicie outra análise quando desejar.";
+            RestoreAnalysis(previous, true);
         }
         catch (Exception ex)
         {
-            AnalysisTitle.Text = "Análise incompleta";
-            AnalysisSummary.Text = "Não foi possível concluir a leitura. Tente novamente.";
+            RestoreAnalysis(previous, false);
             Fail("Falha na análise", ex);
         }
         finally
         {
+            Meter.IsIndeterminate = false;
+            _elapsed.Stop();
             _analysis = null;
             _analysisCancel = null;
             stop.Cancel();
             if (_inventory?.IsCompleted == true) _inventory = null;
-            AnalysisLight.Visibility = Visibility.Collapsed;
-            RefreshButtonText.Text = "Analisar meu computador";
-            RefreshButton.SetValue(AutomationProperties.NameProperty, RefreshButtonText.Text);
+            _powerRead = null;
+            _run.End();
             ScheduleMonitoring();
         }
     }
 
-    private void ShowFindings(bool all)
+    internal void RestoreAnalysis(FrameworkElement previous, bool cancelled)
     {
-        var alerts = _findings.Where(f => f.Severity is DiagnosticSeverity.Attention or DiagnosticSeverity.Problem).ToArray();
-        AnalysisResults.ItemsSource = (all ? _findings : alerts).GroupBy(f => f.Category)
-            .Select(g => new { Heading = $"{g.Key} ({g.Count()})", Rows = g.ToArray(),
-                Open = !all && g.Count() <= 5 }).ToArray();
-        AnalysisMore.Visibility = alerts.Length < _findings.Length ? Visibility.Visible : Visibility.Collapsed;
-        AnalysisMore.Content = all ? "Mostrar só alertas" : "Ver todos os resultados";
-        AnalysisMore.Tag = all;
+        Page(previous);
+        AnalysisNotice.Text = cancelled ? "Análise cancelada. Nenhuma configuração foi alterada."
+            : "Não foi possível concluir a análise. Tente novamente.";
     }
 
-    private void ToggleFindings(object sender, RoutedEventArgs e) => ShowFindings(AnalysisMore.Tag is not true);
-
-    private void ToggleAnalysis(object sender, RoutedEventArgs e)
+    internal void Page(FrameworkElement target)
     {
-        var open = AnalysisBody.Visibility != Visibility.Visible;
-        AnalysisBody.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
-        AnalysisChevron.Kind = open ? "ChevronUp" : "ChevronDown";
+        foreach (var page in new FrameworkElement[] { Welcome, Working, Results, Details })
+            page.Visibility = page == target ? Visibility.Visible : Visibility.Collapsed;
+        if (target != Details) AnalysisResults.ItemsSource = null;
+        Steps.Visibility = Working.Visibility;
+        DiagnosisScroll.ScrollToTop();
+        if (target.IsVisible && SystemParameters.ClientAreaAnimation) FadeIn(target, 160);
+    }
+
+    private void SpinChanged(object sender, DependencyPropertyChangedEventArgs e)
+    {
+        if (Spinner?.RenderTransform is not System.Windows.Media.RotateTransform rotation) return;
+        rotation.BeginAnimation(System.Windows.Media.RotateTransform.AngleProperty,
+            Working.IsVisible && SystemParameters.ClientAreaAnimation ?
+                new System.Windows.Media.Animation.DoubleAnimation(0, 360, TimeSpan.FromSeconds(1.3))
+                    { RepeatBehavior = System.Windows.Media.Animation.RepeatBehavior.Forever } : null);
+    }
+
+    private void UpdateObservation()
+    {
+        if (Working.Visibility != Visibility.Visible || MainTabs.SelectedItem != DiagnosisTab) return;
+        var elapsed = _elapsed.Elapsed;
+        var observing = _analysis != null;
+        var done = _hardwareReady && !observing;
+        Meter.Value = observing ? DiagnosisRun.Percent(elapsed - _observationStart) : 0;
+        Elapsed.Text = $"{(int)elapsed.TotalSeconds} s decorridos" +
+            (observing ? $" · {Meter.Value:0}% da observação" : "");
+        string State(bool finished, bool valid) => !_hardwareReady ? "Aguardando" :
+            !finished && !done ? "Analisando" : valid ? "Concluído" : "Indisponível";
+        var inventory = _inventory is { IsCompletedSuccessfully: true } ? _inventory.Result : [];
+        var rows = new List<(string Name, string State)>();
+        foreach (var name in new[] { "Processador", "Memória", "Drivers", "Inicialização", "Windows e gráficos" })
+            rows.Add((name, State(_inventory?.IsCompleted == true, inventory.Any(f => f.Category == name && f.Evidence != "N/D"))));
+        rows.Add(("Energia", State(_powerRead?.IsCompleted == true, _powerRead is { IsCompletedSuccessfully: true } && _powerRead.Result.Plan != null)));
+        rows.Add(("Armazenamento", State(!_refreshingStorage, _storageValid && StorageDrives.Any(d => d.Type == "Local"))));
+        rows.Add(("Placas de vídeo", State(done, _graphicsAvailable)));
+        rows.Add(("Processos", State(done, _processesAvailable)));
+        Steps.ItemsSource = rows.Select(r => new { r.Name, r.State, Icon = DiagnosisRun.Icon(r.Name) }).ToArray();
+    }
+
+    private bool _graphicsAvailable, _processesAvailable;
+    private void DiagnosisWidthChanged(object sender, SizeChangedEventArgs e)
+    {
+        if (Steps == null || Categories == null || Totals == null) return;
+        Totals.Tag = Steps.Tag = Categories.Tag = DiagnosisRun.Columns(e.NewSize.Width);
+    }
+
+    internal void Present(DiagnosticFinding[] findings)
+    {
+        object Color(DiagnosticSeverity level) => FindResource(level switch
+        {
+            DiagnosticSeverity.Problem => "DangerBrush", DiagnosticSeverity.Attention => "WarningBrush",
+            DiagnosticSeverity.Normal => "SuccessBrush", _ => "MutedBrush"
+        });
+        var labels = new[] { "Problemas identificados", "Atenção", "Dados indisponíveis", "Normal" };
+        Totals.ItemsSource = new[] { DiagnosticSeverity.Normal, DiagnosticSeverity.Attention, DiagnosticSeverity.Problem, DiagnosticSeverity.Unknown }
+            .Select(s => new { Name = labels[(int)s], Color = Color(s), Count = findings.Count(f => f.Severity == s) }).ToArray();
+        Categories.ItemsSource = DiagnosisRun.Groups(findings).Select(rows =>
+        {
+            var lead = rows[0];
+            var name = DiagnosisRun.Group(lead);
+            var link = rows.FirstOrDefault(r => r.Action != null);
+            var summary = name is "Drivers" or "Inicialização" ? $"{rows.Length} registros · {lead.Title}" :
+                lead.Title == name ? lead.Evidence : $"{lead.Title} · {lead.Evidence}";
+            return new { Name = name, Icon = DiagnosisRun.Icon(name), Lead = lead, Color = Color(lead.Severity),
+                Summary = summary, Rows = rows, Link = link, LinkVisibility = link == null ? Visibility.Collapsed : Visibility.Visible };
+        }).ToArray();
+    }
+
+    private void CancelAnalysis(object sender, RoutedEventArgs e) => _analysisCancel?.Cancel();
+    private void ShowWelcome(object sender, RoutedEventArgs e) => Page(Welcome);
+    private void ShowPrevious(object sender, RoutedEventArgs e) => Page(Results);
+    private void ShowDetails(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { Tag: DiagnosticFinding[] rows }) return;
+        DetailTitle.Text = DiagnosisRun.Group(rows[0]);
+        AnalysisResults.ItemsSource = rows;
+        Page(Details);
     }
 
     private void FindingAction(object sender, RoutedEventArgs e)

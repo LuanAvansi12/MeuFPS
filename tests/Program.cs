@@ -28,6 +28,7 @@ try
             Console.WriteLine($"DXCore: tipo {a.Integrated.HasValue}, capacidade {a.Capacity.HasValue}, uso {a.Resident.HasValue}, temperatura {a.Temperature.HasValue}, clock {a.MHz.HasValue}");
     }
     CheckAnalysis();
+    CheckDiagnosisView(root);
     var overview = MonitoringDemand.For(true, true, false, false);
     var details = MonitoringDemand.For(true, true, true, false);
     var minimized = MonitoringDemand.For(false, true, true, true);
@@ -267,6 +268,74 @@ finally { Directory.Delete(root, true); }
 static extern uint GetGuiResources(IntPtr handle, uint flags);
 
 static TweakItem NewTweak(string id) => new() { Id=id, Name=id, Description="teste", Hive=RegistryHive.CurrentUser, Path=@"Software\MeuFPS\Tests", ValueName=id };
+static void CheckDiagnosisView(string root)
+{
+    var run = new DiagnosisRun();
+    Assert(run.Request() && !run.Request() && !run.Confirm(false) && !run.Busy, "cancelamento da confirmação");
+    Assert(run.Request() && run.Confirm(true) && !run.Request(), "análise única");
+    Assert(DiagnosisRun.Percent(TimeSpan.FromSeconds(10)) == 40 &&
+        DiagnosisRun.Percent(TimeSpan.FromSeconds(26)) == 100, "progresso observado");
+    run.End();
+    Assert(run.Request() && run.Confirm(true), "nova análise");
+    run.End();
+    Assert(DiagnosisRun.Columns(510) == 1 && DiagnosisRun.Columns(800) == 2 &&
+        DiagnosisRun.Columns(1300) == 4, "grade adaptativa");
+
+    Exception? error = null;
+    var thread = new Thread(() =>
+    {
+        try
+        {
+            // Initialize resources only. Never run the dispatcher or show a window.
+            var app = new App();
+            app.InitializeComponent();
+            var view = new MainWindow(root);
+            var content = (System.Windows.FrameworkElement)view.Content;
+            Assert(view.MainTabs.Items.Count == 6, "seis abas");
+            view.MainTabs.SelectedItem = view.DiagnosisTab;
+            var findings = DiagnosticRuleEngine.Evaluate(new([], [], DiagnosticContext.Unknown, default, [],
+                [HardwareInventory.Device("Teste", 43)]));
+            Assert(DiagnosisRun.Groups(findings)[0][0].Severity == DiagnosticSeverity.Problem, "prioridade");
+            view.Present(findings);
+            foreach (var size in new[] { new System.Windows.Size(640, 600), new System.Windows.Size(1024, 768), new System.Windows.Size(1920, 1080) })
+            {
+                foreach (var page in new System.Windows.FrameworkElement[] { view.Welcome, view.Working, view.Details, view.Results })
+                {
+                    view.Page(page);
+                    if (page == view.Details) view.AnalysisResults.ItemsSource = findings;
+                    if (page == view.Working)
+                    {
+                        view.MainTabs.SelectedItem = view.ProcessesTab;
+                        view.MainTabs.SelectedItem = view.DiagnosisTab;
+                        Assert(view.Working.Visibility == System.Windows.Visibility.Visible, "estado após navegação");
+                    }
+                    content.Measure(size);
+                    content.Arrange(new System.Windows.Rect(size));
+                    content.UpdateLayout();
+                    Assert(view.DiagnosisScroll.ViewportWidth > 0 && view.DiagnosisScroll.ScrollableWidth < 1,
+                        "largura do diagnóstico " + size);
+                }
+                Assert((int)view.Categories.Tag == (size.Width < 700 ? 1 : size.Width < 1200 ? 2 : 4), "colunas medidas");
+                foreach (var cancelled in new[] { true, false })
+                {
+                    var saved = view.Categories.ItemsSource;
+                    view.Page(view.Working);
+                    view.RestoreAnalysis(view.Results, cancelled);
+                    Assert(view.Results.Visibility == System.Windows.Visibility.Visible &&
+                        saved == view.Categories.ItemsSource && view.AnalysisNotice.Text.Length > 0, "restauração da análise");
+                }
+                Console.WriteLine($"WPF sem janela: {size}, grade {view.Categories.Tag}, área {view.DiagnosisScroll.ViewportWidth}.");
+            }
+            Assert(view.Totals.Items.Count == 4 && view.Categories.Items.Count > 0 && !view.IsVisible, "resultado sem janela");
+        }
+        catch (Exception ex) { error = ex; }
+    });
+    thread.SetApartmentState(ApartmentState.STA);
+    thread.Start();
+    thread.Join();
+    if (error != null) throw new Exception("Diagnóstico WPF", error);
+}
+
 static void CheckAnalysis()
 {
     const long gb = 1L << 30;

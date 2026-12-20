@@ -38,38 +38,34 @@
       </Border>
 
       <DockPanel Grid.Row="1">
-        <Border DockPanel.Dock="Top" HorizontalAlignment="Left" MaxWidth="580" Margin="40,14,16,0" Padding="3"
+        <Border DockPanel.Dock="Top" HorizontalAlignment="Left" MaxWidth="920" Margin="32,14,16,0" Padding="3"
                 Background="{StaticResource NavigationGlassBrush}" BorderBrush="{StaticResource VioletEdgeBrush}"
                 BorderThickness="1" CornerRadius="13" SnapsToDevicePixels="True">
-          <Grid x:Name="MainNavigation" PreviewKeyDown="MainNavigationPreviewKeyDown">
-            <Grid.ColumnDefinitions>
-              <ColumnDefinition Width="Auto"/>
-              <ColumnDefinition Width="Auto"/>
-              <ColumnDefinition Width="Auto"/>
-              <ColumnDefinition Width="Auto"/>
-              <ColumnDefinition Width="Auto"/>
-            </Grid.ColumnDefinitions>
-            <RadioButton x:Name="NavAdjustments" Grid.Column="0" AutomationProperties.Name="Revisar ajustes" GroupName="MainNavigation" IsChecked="True" Tag="0"
+          <UniformGrid x:Name="MainNavigation" Columns="6" PreviewKeyDown="MainNavigationPreviewKeyDown">
+            <RadioButton x:Name="NavAdjustments" AutomationProperties.Name="Ajustes" GroupName="MainNavigation" IsChecked="True" Tag="0"
                          Click="NavigateTabClicked" Style="{StaticResource NavRadioButton}">
-              <DockPanel><ui:ThinIcon DockPanel.Dock="Left" Kind="Settings" Style="{StaticResource NavIcon}"/><TextBlock Text="Revisar ajustes" TextWrapping="Wrap" VerticalAlignment="Center"/></DockPanel>
+              <DockPanel><ui:ThinIcon DockPanel.Dock="Left" Kind="Settings" Style="{StaticResource NavIcon}"/><TextBlock Text="Ajustes" TextWrapping="Wrap" VerticalAlignment="Center"/></DockPanel>
             </RadioButton>
-            <RadioButton x:Name="NavAdvanced" Grid.Column="1" AutomationProperties.Name="Avançado" GroupName="MainNavigation" Tag="1"
+            <RadioButton x:Name="NavDiagnosis" AutomationProperties.Name="Diagnóstico" GroupName="MainNavigation" Tag="5" Click="NavigateTabClicked" Style="{StaticResource NavRadioButton}">
+              <DockPanel><ui:ThinIcon DockPanel.Dock="Left" Kind="Search" Style="{StaticResource NavIcon}"/><TextBlock Text="Diagnóstico" TextWrapping="Wrap" VerticalAlignment="Center"/></DockPanel>
+            </RadioButton>
+            <RadioButton x:Name="NavAdvanced" AutomationProperties.Name="Avançado" GroupName="MainNavigation" Tag="1"
                          Click="NavigateTabClicked" Style="{StaticResource NavRadioButton}">
               <DockPanel><ui:ThinIcon DockPanel.Dock="Left" Kind="Shield" Style="{StaticResource NavIcon}"/><TextBlock Text="Avançado" TextWrapping="Wrap" VerticalAlignment="Center"/></DockPanel>
             </RadioButton>
-            <RadioButton x:Name="NavProcesses" Grid.Column="2" AutomationProperties.Name="Processos" GroupName="MainNavigation" Tag="2"
+            <RadioButton x:Name="NavProcesses" AutomationProperties.Name="Processos" GroupName="MainNavigation" Tag="2"
                          Click="NavigateTabClicked" Style="{StaticResource NavRadioButton}">
               <DockPanel><ui:ThinIcon DockPanel.Dock="Left" Kind="Activity" Style="{StaticResource NavIcon}"/><TextBlock Text="Processos" TextWrapping="Wrap" VerticalAlignment="Center"/></DockPanel>
             </RadioButton>
-            <RadioButton x:Name="NavCleanup" Grid.Column="3" AutomationProperties.Name="Limpeza" GroupName="MainNavigation" Tag="3"
+            <RadioButton x:Name="NavCleanup" AutomationProperties.Name="Limpeza" GroupName="MainNavigation" Tag="3"
                          Click="NavigateTabClicked" Style="{StaticResource NavRadioButton}">
               <DockPanel><ui:ThinIcon DockPanel.Dock="Left" Kind="Trash" Style="{StaticResource NavIcon}"/><TextBlock Text="Limpeza" TextWrapping="Wrap" VerticalAlignment="Center"/></DockPanel>
             </RadioButton>
-            <RadioButton x:Name="NavActivities" Grid.Column="4" AutomationProperties.Name="Histórico" GroupName="MainNavigation" Tag="4"
+            <RadioButton x:Name="NavActivities" AutomationProperties.Name="Histórico" GroupName="MainNavigation" Tag="4"
                          Click="NavigateTabClicked" Style="{StaticResource NavRadioButton}">
               <DockPanel><ui:ThinIcon DockPanel.Dock="Left" Kind="History" Style="{StaticResource NavIcon}"/><TextBlock Text="Histórico" TextWrapping="Wrap" VerticalAlignment="Center"/></DockPanel>
             </RadioButton>
-          </Grid>
+          </UniformGrid>
         </Border>
         <ScrollViewer x:Name="WorkspaceScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
                       Focusable="False" SizeChanged="WorkspaceScrollSizeChanged">
@@ -110,98 +106,11 @@
                   </DockPanel>
                 </Button>
                 <Button MinHeight="60" Margin="0,0,12,8" Click="RestoreSelectedClicked" Style="{StaticResource SecondaryButton}" ToolTip="Restaurar selecionado" AutomationProperties.Name="Restaurar selecionado" Padding="11,8"><ui:ThinIcon Kind="Undo"/></Button>
-                <Button MinHeight="60" Margin="0,0,12,8" x:Name="RefreshButton" AutomationProperties.Name="Analisar meu computador" Click="RefreshClicked" Style="{StaticResource SoftPrimaryButton}" Padding="14,8"><StackPanel Orientation="Horizontal"><ui:ThinIcon Kind="Refresh" Foreground="{StaticResource AccentStrongBrush}" Margin="0,0,8,0"/><TextBlock x:Name="RefreshButtonText" Text="Analisar meu computador"/></StackPanel></Button>
                 <Button MinHeight="60" Margin="0,0,12,8" Click="RestoreAllClicked" Style="{StaticResource SecondaryButton}" ToolTip="Restaurar tudo" AutomationProperties.Name="Restaurar tudo" Padding="11,8"><ui:ThinIcon Kind="Refresh"/></Button>
               </WrapPanel>
               <Border Grid.Row="2" Margin="-8,0,0,0" PreviewMouseWheel="SmoothScrollPreviewMouseWheel">
                 <ScrollViewer x:Name="AdjustmentsScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                   <StackPanel>
-                    <Border x:Name="AnalysisPanel" Visibility="Collapsed" Style="{StaticResource TweakCardStyle}" Margin="8,4,8,12">
-                      <StackPanel>
-                        <Button Style="{StaticResource SecondaryButton}" Click="ToggleAnalysis" Background="Transparent" BorderThickness="0" Padding="0,6" HorizontalContentAlignment="Stretch">
-                          <DockPanel>
-                            <ui:ThinIcon x:Name="AnalysisChevron" Kind="ChevronUp" DockPanel.Dock="Right" Width="16" Height="16"/>
-                            <StackPanel Margin="0,0,10,0">
-                              <TextBlock x:Name="AnalysisTitle" FontSize="17" FontWeight="SemiBold" TextWrapping="Wrap"/>
-                              <TextBlock x:Name="AnalysisSummary" Margin="0,4,0,0" TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" AutomationProperties.LiveSetting="Polite"/>
-                            </StackPanel>
-                          </DockPanel>
-                        </Button>
-                        <StackPanel x:Name="AnalysisBody">
-                          <CheckBox x:Name="AnalysisLight" Margin="4,10" Foreground="{StaticResource TextBrush}">
-                            <TextBlock Text="Estou em uso leve, sem jogos ou tarefas pesadas" TextWrapping="Wrap"/>
-                          </CheckBox>
-                          <ItemsControl x:Name="AnalysisResults">
-                            <ItemsControl.Resources>
-                              <DataTemplate x:Key="FindingTemplate">
-                                <Border BorderThickness="0,1,0,0" BorderBrush="{StaticResource BorderBrush}" Padding="4,12">
-                                  <StackPanel>
-                                    <DockPanel>
-                                      <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Click="FindingInfo" ToolTip="Entender resultado" AutomationProperties.Name="{Binding Title, StringFormat='Detalhes de {0}'}">
-                                        <ui:ThinIcon Kind="Info"/>
-                                      </Button>
-                                      <StackPanel Margin="0,0,8,0">
-                                        <TextBlock Text="{Binding Label}" TextWrapping="Wrap" FontWeight="SemiBold">
-                                          <TextBlock.Style>
-                                            <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
-                                              <Setter Property="Foreground" Value="{StaticResource MutedBrush}"/>
-                                              <Style.Triggers>
-                                                <DataTrigger Binding="{Binding Severity}" Value="Problem"><Setter Property="Foreground" Value="{StaticResource DangerBrush}"/></DataTrigger>
-                                                <DataTrigger Binding="{Binding Severity}" Value="Attention"><Setter Property="Foreground" Value="{StaticResource WarningBrush}"/></DataTrigger>
-                                                <DataTrigger Binding="{Binding Severity}" Value="Normal"><Setter Property="Foreground" Value="{StaticResource SuccessBrush}"/></DataTrigger>
-                                              </Style.Triggers>
-                                            </Style>
-                                          </TextBlock.Style>
-                                        </TextBlock>
-                                        <TextBlock Text="{Binding Title}" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,3,0,4"/>
-                                      </StackPanel>
-                                    </DockPanel>
-                                    <TextBlock Text="{Binding Evidence}" TextWrapping="Wrap"/>
-                                    <TextBlock Text="{Binding Advice}" TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" Margin="0,4,0,0">
-                                      <TextBlock.Style>
-                                        <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
-                                          <Style.Triggers>
-                                            <DataTrigger Binding="{Binding Category}" Value="Drivers"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
-                                            <DataTrigger Binding="{Binding Category}" Value="Inicialização"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
-                                          </Style.Triggers>
-                                        </Style>
-                                      </TextBlock.Style>
-                                    </TextBlock>
-                                    <Button HorizontalAlignment="Left" Margin="0,8,0,0" Content="{Binding Action}" Click="FindingAction">
-                                      <Button.Style>
-                                        <Style TargetType="Button" BasedOn="{StaticResource SecondaryButton}">
-                                          <Style.Triggers><DataTrigger Binding="{Binding Action}" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers>
-                                        </Style>
-                                      </Button.Style>
-                                    </Button>
-                                  </StackPanel>
-                                </Border>
-                              </DataTemplate>
-                            </ItemsControl.Resources>
-                            <ItemsControl.ItemTemplate>
-                              <DataTemplate>
-                                <Expander Header="{Binding Heading}" IsExpanded="{Binding Open, Mode=OneTime}"
-                                          Foreground="{StaticResource AccentStrongBrush}" Margin="0,6,0,0"
-                                          HorizontalContentAlignment="Stretch" Padding="4">
-                                  <ItemsControl ItemTemplate="{StaticResource FindingTemplate}">
-                                    <ItemsControl.Style>
-                                      <Style TargetType="ItemsControl">
-                                        <Style.Triggers>
-                                          <DataTrigger Binding="{Binding IsExpanded, RelativeSource={RelativeSource AncestorType=Expander}}" Value="True">
-                                            <Setter Property="ItemsSource" Value="{Binding Rows}"/>
-                                          </DataTrigger>
-                                        </Style.Triggers>
-                                      </Style>
-                                    </ItemsControl.Style>
-                                  </ItemsControl>
-                                </Expander>
-                              </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                          </ItemsControl>
-                          <Button x:Name="AnalysisMore" HorizontalAlignment="Left" Margin="0,8,0,0" Style="{StaticResource SecondaryButton}" Click="ToggleFindings"/>
-                        </StackPanel>
-                      </StackPanel>
-                    </Border>
                     <Border Style="{StaticResource TweakCardStyle}" Margin="8,4,8,23" Background="{StaticResource GpuSurfaceBrush}">
                       <Grid>
                         <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
@@ -564,6 +473,164 @@
             </Grid></Border></TabItem>
 
             <TabItem x:Name="ActivitiesTab" Header="Atividades"><Border Style="{StaticResource WorkspacePanel}"><Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions><Grid Margin="0,0,0,12"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><StackPanel><TextBlock Text="Histórico de atividades" FontSize="{StaticResource TypeSectionTitle}" FontWeight="SemiBold"/><TextBlock Text="Operações registradas localmente pelo MeuFPS." TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}"/></StackPanel><WrapPanel Grid.Column="1"><Button Click="RefreshLogsClicked" Style="{StaticResource SecondaryButton}" Content="Atualizar"/><Button x:Name="ClearLogsButton" Click="OpenClearLogsClicked" Style="{StaticResource DangerButton}" Content="Limpar histórico"/></WrapPanel></Grid><ListView x:Name="LogsList" ScrollViewer.HorizontalScrollBarVisibility="Disabled" Grid.Row="1" ItemsSource="{Binding Logs}" Background="Transparent" BorderThickness="0"><ListView.ItemTemplate><DataTemplate><Grid Margin="8,9"><Grid.ColumnDefinitions><ColumnDefinition Width="92"/><ColumnDefinition Width="112"/><ColumnDefinition/></Grid.ColumnDefinitions><TextBlock Text="{Binding Time}" Foreground="{StaticResource FaintBrush}"/><TextBlock Grid.Column="1" Text="{Binding Category}" FontWeight="SemiBold" Foreground="{Binding Accent, Converter={StaticResource SemanticAccentConverter}}"/><TextBlock Grid.Column="2" Text="{Binding Message}" TextWrapping="Wrap"/></Grid></DataTemplate></ListView.ItemTemplate></ListView></Grid></Border></TabItem>
+            <TabItem Header="Diagnóstico" x:Name="DiagnosisTab">
+              <ScrollViewer x:Name="DiagnosisScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+                <StackPanel Margin="20,14" SizeChanged="DiagnosisWidthChanged">
+                  <Border x:Name="Welcome" Style="{StaticResource TweakCardStyle}" Background="{StaticResource GpuSurfaceBrush}" Padding="24">
+                    <StackPanel>
+                      <Viewbox Width="132" Height="98" HorizontalAlignment="Left" Margin="0,0,0,14">
+                        <Canvas Width="132" Height="98">
+                          <Rectangle Canvas.Left="2" Canvas.Top="2" Width="126" Height="76" RadiusX="11" RadiusY="11" Fill="{StaticResource TelemetrySurfaceBrush}" Stroke="{StaticResource AccentBrush}" StrokeThickness="3"/>
+                          <Path Stroke="{StaticResource AccentStrongBrush}" StrokeThickness="4" StrokeLineJoin="Round" Data="M18,42 H41 L51,24 65,57 77,34 85,42 H112 M65,80 V94 M40,94 H90"/>
+                        </Canvas>
+                      </Viewbox>
+                      <TextBlock Text="Diagnóstico inteligente" FontSize="30" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                      <TextBlock Text="Descubra o que merece atenção no seu PC e veja o que fazer antes de jogar." TextWrapping="Wrap" FontSize="16" Margin="0,8,0,18"/>
+                      <Border BorderBrush="{StaticResource VioletEdgeBrush}" BorderThickness="0,1,0,1" Padding="0,14" Margin="0,0,0,18">
+                        <StackPanel>
+                          <DockPanel><ui:ThinIcon Kind="Processor" Style="{StaticResource VioletTileGlyph}" Margin="0,0,12,0"/><TextBlock Text="Processador, vídeo e memória" VerticalAlignment="Center" TextWrapping="Wrap"/></DockPanel>
+                          <DockPanel Margin="0,12"><ui:ThinIcon Kind="Activity" Style="{StaticResource VioletTileGlyph}" Margin="0,0,12,0"/><TextBlock Text="Aplicativos e consumo em segundo plano" VerticalAlignment="Center" TextWrapping="Wrap"/></DockPanel>
+                          <DockPanel><ui:ThinIcon Kind="Shield" Style="{StaticResource VioletTileGlyph}" Margin="0,0,12,0"/><TextBlock Text="Windows, drivers e configurações de jogos" VerticalAlignment="Center" TextWrapping="Wrap"/></DockPanel>
+                        </StackPanel>
+                      </Border>
+                      <CheckBox x:Name="AnalysisLight" Margin="0,0,0,12"><TextBlock Text="Estou em uso leve, sem jogos ou tarefas pesadas" TextWrapping="Wrap"/></CheckBox>
+                      <WrapPanel>
+                        <Button x:Name="RefreshButton" Style="{StaticResource SoftPrimaryButton}" Click="RefreshClicked" Padding="20,13" Margin="0,0,12,8" Content="Iniciar análise"/>
+                        <Button x:Name="Previous" Style="{StaticResource SecondaryButton}" Visibility="Collapsed" Content="Ver último resultado" Click="ShowPrevious" Margin="0,0,0,8"/>
+                      </WrapPanel>
+                      <TextBlock Text="Cerca de 25 segundos · Somente leitura" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap"/>
+                      <TextBlock x:Name="LastAnalysis" Margin="0,6,0,0" TextWrapping="Wrap" Foreground="{StaticResource AccentStrongBrush}"/>
+                    </StackPanel>
+                  </Border>
+                  <StackPanel x:Name="Working" Visibility="Collapsed" IsVisibleChanged="SpinChanged">
+                    <Border Style="{StaticResource TweakCardStyle}" Background="{StaticResource GpuSurfaceBrush}">
+                      <StackPanel>
+                        <DockPanel>
+                          <Grid Width="62" Height="62" Margin="0,0,16,0">
+                            <Ellipse Stroke="{StaticResource VioletEdgeBrush}" StrokeThickness="4"/>
+                            <Path x:Name="Spinner" Stroke="{StaticResource AccentBrush}" StrokeThickness="4" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M31,2 A29,29 0 0 1 60,31" RenderTransformOrigin="0.5,0.5">
+                              <Path.RenderTransform><RotateTransform/></Path.RenderTransform>
+                            </Path>
+                            <ui:ThinIcon Kind="Activity" Width="26" Height="26" Foreground="{StaticResource AccentStrongBrush}"/>
+                          </Grid>
+                          <StackPanel VerticalAlignment="Center">
+                            <TextBlock x:Name="AnalysisTitle" FontWeight="SemiBold" FontSize="21" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
+                            <TextBlock x:Name="Elapsed" Margin="0,6,0,0" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap"/>
+                          </StackPanel>
+                        </DockPanel>
+                        <ProgressBar x:Name="Meter" Height="6" Margin="0,18,0,12" BorderThickness="0" Background="{StaticResource BorderBrush}" Foreground="{StaticResource AccentBrush}"/>
+                        <Button Style="{StaticResource SecondaryButton}" HorizontalAlignment="Left" Click="CancelAnalysis" Content="Cancelar análise"/>
+                      </StackPanel>
+                    </Border>
+                  </StackPanel>
+                  <ItemsControl x:Name="Steps" Visibility="Collapsed" Tag="1" Margin="-5,8">
+                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="{Binding Tag, RelativeSource={RelativeSource AncestorType=ItemsControl}}"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate><DataTemplate>
+                      <Border Style="{StaticResource TweakCardStyle}" Padding="14" Margin="5">
+                        <DockPanel>
+                          <ui:ThinIcon Kind="{Binding Icon}" Style="{StaticResource VioletTileGlyph}" Margin="0,0,12,0"/>
+                          <StackPanel><TextBlock Text="{Binding Name}" TextWrapping="Wrap" FontWeight="SemiBold"/><TextBlock Text="{Binding State}" TextWrapping="Wrap" Margin="0,4,0,0" Foreground="{StaticResource AccentStrongBrush}"/></StackPanel>
+                        </DockPanel>
+                      </Border>
+                    </DataTemplate></ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                  <StackPanel x:Name="Results" Visibility="Collapsed">
+                    <TextBlock Text="Resultado da análise" FontSize="27" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                    <TextBlock x:Name="AnalysisSummary" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,6,0,10"/>
+                    <WrapPanel>
+                      <Button Style="{StaticResource SoftPrimaryButton}" Click="RefreshClicked" Content="Analisar novamente" Margin="0,0,8,6"/>
+                      <Button Style="{StaticResource SecondaryButton}" Click="ShowWelcome" Content="Voltar ao início" Margin="0,0,0,6"/>
+                    </WrapPanel>
+                    <ItemsControl x:Name="Totals" Tag="1" Margin="-5,6">
+                      <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="{Binding Tag, RelativeSource={RelativeSource AncestorType=ItemsControl}}"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                      <ItemsControl.ItemTemplate><DataTemplate>
+                        <Border Style="{StaticResource TweakCardStyle}" Margin="5" Padding="14">
+                          <StackPanel>
+                            <TextBlock Text="{Binding Count}" FontSize="28" FontWeight="Bold" Foreground="{Binding Color}"/>
+                            <TextBlock Text="{Binding Name}" TextWrapping="Wrap" FontWeight="SemiBold"/>
+                          </StackPanel>
+                        </Border>
+                      </DataTemplate></ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <ItemsControl x:Name="Categories" Tag="1" Margin="-5,0">
+                      <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="{Binding Tag, RelativeSource={RelativeSource AncestorType=ItemsControl}}"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                      <ItemsControl.ItemTemplate><DataTemplate>
+                        <Border Style="{StaticResource TweakCardStyle}" Padding="15" Margin="5">
+                          <DockPanel>
+                            <WrapPanel DockPanel.Dock="Bottom" Margin="0,10,0,0">
+                              <Button Content="Ver detalhes" Tag="{Binding Rows}" Style="{StaticResource SecondaryButton}" Click="ShowDetails" Margin="0,0,5,4"/>
+                              <Button DataContext="{Binding Link}" Visibility="{Binding RelativeSource={RelativeSource AncestorType=WrapPanel}, Path=DataContext.LinkVisibility}" Style="{StaticResource SecondaryButton}" Click="FindingAction" Content="{Binding Action}" Margin="0,0,0,4"/>
+                            </WrapPanel>
+                            <StackPanel>
+                              <DockPanel>
+                                <ui:ThinIcon Kind="{Binding Icon}" Style="{StaticResource VioletTileGlyph}" Margin="0,0,10,0"/>
+                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" VerticalAlignment="Center" TextWrapping="Wrap" FontSize="17"/>
+                              </DockPanel>
+                              <TextBlock Text="{Binding Lead.Label}" Foreground="{Binding Color}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,12,0,6"/>
+                              <TextBlock Text="{Binding Summary}" TextWrapping="Wrap"/>
+                              <TextBlock Text="{Binding Lead.Advice}" TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" Margin="0,7,0,0"/>
+                            </StackPanel>
+                          </DockPanel>
+                        </Border>
+                      </DataTemplate></ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </StackPanel>
+                  <StackPanel x:Name="Details" Visibility="Collapsed">
+                    <Button Content="Voltar ao resultado" HorizontalAlignment="Left" Click="ShowPrevious" Style="{StaticResource SecondaryButton}"/>
+                    <TextBlock x:Name="DetailTitle" FontSize="24" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,14"/>
+                    <ItemsControl x:Name="AnalysisResults" ItemTemplate="{DynamicResource FindingTemplate}">
+                      <ItemsControl.Resources>
+                        <DataTemplate x:Key="FindingTemplate">
+                                <Border BorderThickness="0,1,0,0" BorderBrush="{StaticResource BorderBrush}" Padding="4,12">
+                                  <StackPanel>
+                                    <DockPanel>
+                                      <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Click="FindingInfo" ToolTip="Entender resultado" AutomationProperties.Name="{Binding Title, StringFormat='Detalhes de {0}'}">
+                                        <ui:ThinIcon Kind="Info"/>
+                                      </Button>
+                                      <StackPanel Margin="0,0,8,0">
+                                        <TextBlock Text="{Binding Label}" TextWrapping="Wrap" FontWeight="SemiBold">
+                                          <TextBlock.Style>
+                                            <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+                                              <Setter Property="Foreground" Value="{StaticResource MutedBrush}"/>
+                                              <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Severity}" Value="Problem"><Setter Property="Foreground" Value="{StaticResource DangerBrush}"/></DataTrigger>
+                                                <DataTrigger Binding="{Binding Severity}" Value="Attention"><Setter Property="Foreground" Value="{StaticResource WarningBrush}"/></DataTrigger>
+                                                <DataTrigger Binding="{Binding Severity}" Value="Normal"><Setter Property="Foreground" Value="{StaticResource SuccessBrush}"/></DataTrigger>
+                                              </Style.Triggers>
+                                            </Style>
+                                          </TextBlock.Style>
+                                        </TextBlock>
+                                        <TextBlock Text="{Binding Title}" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,3,0,4"/>
+                                      </StackPanel>
+                                    </DockPanel>
+                                    <TextBlock Text="{Binding Evidence}" TextWrapping="Wrap"/>
+                                    <TextBlock Text="{Binding Advice}" TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" Margin="0,4,0,0">
+                                      <TextBlock.Style>
+                                        <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+                                          <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Category}" Value="Drivers"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+                                            <DataTrigger Binding="{Binding Category}" Value="Inicialização"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+                                          </Style.Triggers>
+                                        </Style>
+                                      </TextBlock.Style>
+                                    </TextBlock>
+                                    <Button HorizontalAlignment="Left" Margin="0,8,0,0" Content="{Binding Action}" Click="FindingAction">
+                                      <Button.Style>
+                                        <Style TargetType="Button" BasedOn="{StaticResource SecondaryButton}">
+                                          <Style.Triggers><DataTrigger Binding="{Binding Action}" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers>
+                                        </Style>
+                                      </Button.Style>
+                                    </Button>
+                                  </StackPanel>
+                                </Border>
+                              </DataTemplate>
+                      </ItemsControl.Resources>
+                    </ItemsControl>
+                  </StackPanel>
+                  <TextBlock x:Name="AnalysisNotice" TextWrapping="Wrap" Foreground="{StaticResource WarningBrush}" AutomationProperties.LiveSetting="Polite" Margin="0,8,0,0"/>
+                </StackPanel>
+              </ScrollViewer>
+            </TabItem>
           </ui:CockpitTabs>
           <Grid Grid.Row="1" Margin="2,10,2,0"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto" MaxWidth="240"/><ColumnDefinition/></Grid.ColumnDefinitions><StackPanel VerticalAlignment="Center"><TextBlock x:Name="PendingText" TextWrapping="Wrap" Foreground="{StaticResource WarningBrush}" FontWeight="SemiBold"/><TextBlock Text="© 2026 MeuFPS. Uso pessoal." Foreground="{StaticResource FaintBrush}" FontSize="{StaticResource TypeCaption}"/></StackPanel><Border Grid.Column="1" HorizontalAlignment="Right" Background="{StaticResource PanelAltBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="10" Padding="11,6"><TextBlock x:Name="StatusText" TextWrapping="Wrap"/></Border></Grid>
         </Grid>

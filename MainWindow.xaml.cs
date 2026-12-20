@@ -79,22 +79,29 @@ public partial class MainWindow : Window
     private bool _loadingAdvancedControls;
     private readonly bool _realMode = true;
 
-    public MainWindow()
+    public MainWindow() : this(null) { }
+
+    internal MainWindow(string? simulationDirectory)
     {
+        if (simulationDirectory != null)
+        {
+            _dataDir = simulationDirectory;
+            _realMode = false;
+        }
         InitializeComponent(); DataContext = this;
         LogsList.PreviewMouseWheel += SmoothScrollPreviewMouseWheel;
         _simulationBackups = new(Path.Combine(_dataDir, "backup.json"));
         _realBackups = new(Path.Combine(_dataDir, "real-backup.json"));
         _advancedSimulationBackups = new(Path.Combine(_dataDir, "advanced-simulation-backup.json"));
         _advancedRealBackups = new(Path.Combine(_dataDir, "advanced-real-backup.json"));
-        _backups = _realBackups;
-        _advancedBackups = _advancedRealBackups;
+        _backups = _realMode ? _realBackups : _simulationBackups;
+        _advancedBackups = _realMode ? _advancedRealBackups : _advancedSimulationBackups;
         _logs = new(Path.Combine(_dataDir, "meufps.log"));
         _cleanupService = new(_dataDir);
         _processProfile = new(Path.Combine(_dataDir, "process-preparation-profile.json"));
         _logs.RemoveCorruptedAdvancedDiagnosticEntries();
         _simulationStore = new SimulationSettingsStore(Path.Combine(_dataDir, "simulation.json"));
-        _store = _realStore;
+        _store = _realMode ? _realStore : _simulationStore;
         foreach (var setting in _advancedTweaks.Values)
             if (_simulationStore.Read(setting).Exists) _advancedSimulationTouched.Add(setting.Id);
         Tweaks.Add(new() { Id="game-mode", Name="Priorizar jogos com o Modo de Jogo", IconGlyph="\uE7FC", Description="Pode reduzir interrupções de tarefas em segundo plano durante o jogo.", ImpactLabel="RESULTADO VARIA", Effect="Ativa o Modo de Jogo do Windows para permitir que o sistema priorize recursos durante uma sessão de jogo. O resultado pode variar conforme o hardware e os programas em segundo plano.", Hive=RegistryHive.CurrentUser, Path=@"Software\Microsoft\GameBar", ValueName="AutoGameModeEnabled", EnabledValue=1, DisabledValue=0 });
@@ -107,7 +114,7 @@ public partial class MainWindow : Window
         StateChanged += (_, _) => { UpdateMaximizeButton(); ScheduleMonitoring(); };
         IsVisibleChanged += (_, _) => ScheduleMonitoring();
         TelemetryPanel.IsVisibleChanged += (_, _) => ScheduleMonitoring();
-        Loaded += async (_, _) =>
+        if (simulationDirectory == null) Loaded += async (_, _) =>
         {
             Opacity = 1;
             _monitoring = true;
@@ -137,14 +144,14 @@ public partial class MainWindow : Window
     {
         try
         {
-            RefreshButton.IsEnabled=false; RefreshButtonText.Text="Atualizando…"; Status("Lendo CPU, GPU, RAM e Windows…");
+            RefreshButton.IsEnabled=false; Status("Lendo CPU, GPU, RAM e Windows…");
             var started=DateTime.UtcNow; var d=await Task.Run(()=>new DiagnosticService().Read());
             if(showFeedback){var remaining=TimeSpan.FromMilliseconds(650)-(DateTime.UtcNow-started);if(remaining>TimeSpan.Zero)await Task.Delay(remaining);}
             CpuText.Text=d.Cpu; GpuText.Text=d.Gpu; RamText.Text=d.Ram; WindowsText.Text=d.Windows; RefreshStates();
             Status($"Diagnóstico atualizado às {DateTime.Now:HH:mm:ss} • somente leitura");
         }
         catch(Exception ex){Fail("Falha no diagnóstico",ex);}
-        finally{RefreshButtonText.Text="Analisar meu computador";RefreshButton.IsEnabled=true;}
+        finally{RefreshButton.IsEnabled=true;}
     }
 
     private async Task RefreshAdvancedAsync(bool showFeedback = true)
@@ -395,7 +402,7 @@ public partial class MainWindow : Window
     {
         if (e.OriginalSource is not RadioButton current) return;
 
-        RadioButton[] buttons = [NavAdjustments, NavAdvanced, NavProcesses, NavCleanup, NavActivities];
+        RadioButton[] buttons = [NavAdjustments, NavDiagnosis, NavAdvanced, NavProcesses, NavCleanup, NavActivities];
         var index = Array.IndexOf(buttons, current);
         var target = e.Key switch
         {
@@ -408,13 +415,14 @@ public partial class MainWindow : Window
         };
         if (target < 0) return;
 
-        MainTabs.SelectedIndex = target;
+        MainTabs.SelectedIndex = int.Parse((string)buttons[target].Tag);
         buttons[target].Focus();
         e.Handled = true;
     }
 
     private void WorkspaceScrollSizeChanged(object sender, SizeChangedEventArgs e)
     {
+        MainNavigation.Columns = e.NewSize.Width < 870 ? 3 : 6;
         var monitorWidth = Math.Clamp(e.NewSize.Width * 0.26, 320, 445);
         var stacked = e.NewSize.Width < 1050;
         MonitorColumn.Width = new GridLength(stacked ? 0 : monitorWidth);
@@ -452,9 +460,10 @@ public partial class MainWindow : Window
         NavProcesses.IsChecked = selectedIndex == 2;
         NavCleanup.IsChecked = selectedIndex == 3;
         NavActivities.IsChecked = selectedIndex == 4;
+        NavDiagnosis.IsChecked = selectedIndex == 5;
         if (HeaderSectionText is not null)
         {
-            var sections = new[] { "Ajustes principais", "Controles avançados", "Processos", "Limpeza", "Atividades" };
+            var sections = new[] { "Ajustes principais", "Controles avançados", "Processos", "Limpeza", "Atividades", "Diagnóstico" };
             HeaderSectionText.Text = selectedIndex >= 0 && selectedIndex < sections.Length ? sections[selectedIndex] : "Central de desempenho";
             if (IsLoaded) FadeIn(HeaderSectionText, 160);
         }
@@ -820,6 +829,7 @@ public partial class MainWindow : Window
         }
 
         if (!ActiveWindow || _samplingPaused) _analysisCancel?.Cancel();
+        if (_analysisCancel != null) UpdateObservation();
         var next = MonitoringDemand.For(ActiveWindow && !_samplingPaused, TelemetryPanel.IsVisible || _analysis != null,
             MainTabs.SelectedItem == ProcessesTab, SelectedProcessesList.IsVisible && SelectedProcesses.Count > 0);
         var due = periodic ? next : next.ChangesSince(_demand);
@@ -1166,7 +1176,7 @@ public partial class MainWindow : Window
     private static string FormatProcessTargets(IEnumerable<ProcessSnapshot> processes) =>
         string.Join("\n", processes.Select(process => $"{process.DisplayName} ({process.PidText}) · {process.ExecutablePath}"));
 
-    private async Task<bool> ConfirmProcessReviewAsync(string title, string message, string action, bool dangerous = false)
+    private async Task<bool> ConfirmProcessReviewAsync(string title, string message, string action, bool dangerous = false, string section = "PROCESSOS")
     {
         if (ProcessReviewDialog.IsVisible) return false;
         var focus = System.Windows.Input.Keyboard.FocusedElement;
@@ -1177,7 +1187,7 @@ public partial class MainWindow : Window
         ProcessReviewDialog.Cancelled += Cancel;
         try
         {
-            ProcessReviewDialog.Open("PROCESSOS", title, message, action, scrollMessage: true, dangerous: dangerous);
+            ProcessReviewDialog.Open(section, title, message, action, scrollMessage: true, dangerous: dangerous);
             return await result.Task;
         }
         finally
