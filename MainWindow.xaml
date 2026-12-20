@@ -474,36 +474,158 @@
 
             <TabItem x:Name="ActivitiesTab" Header="Atividades"><Border Style="{StaticResource WorkspacePanel}"><Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions><Grid Margin="0,0,0,12"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><StackPanel><TextBlock Text="Histórico de atividades" FontSize="{StaticResource TypeSectionTitle}" FontWeight="SemiBold"/><TextBlock Text="Operações registradas localmente pelo MeuFPS." TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}"/></StackPanel><WrapPanel Grid.Column="1"><Button Click="RefreshLogsClicked" Style="{StaticResource SecondaryButton}" Content="Atualizar"/><Button x:Name="ClearLogsButton" Click="OpenClearLogsClicked" Style="{StaticResource DangerButton}" Content="Limpar histórico"/></WrapPanel></Grid><ListView x:Name="LogsList" ScrollViewer.HorizontalScrollBarVisibility="Disabled" Grid.Row="1" ItemsSource="{Binding Logs}" Background="Transparent" BorderThickness="0"><ListView.ItemTemplate><DataTemplate><Grid Margin="8,9"><Grid.ColumnDefinitions><ColumnDefinition Width="92"/><ColumnDefinition Width="112"/><ColumnDefinition/></Grid.ColumnDefinitions><TextBlock Text="{Binding Time}" Foreground="{StaticResource FaintBrush}"/><TextBlock Grid.Column="1" Text="{Binding Category}" FontWeight="SemiBold" Foreground="{Binding Accent, Converter={StaticResource SemanticAccentConverter}}"/><TextBlock Grid.Column="2" Text="{Binding Message}" TextWrapping="Wrap"/></Grid></DataTemplate></ListView.ItemTemplate></ListView></Grid></Border></TabItem>
             <TabItem Header="Diagnóstico" x:Name="DiagnosisTab">
-              <ScrollViewer x:Name="DiagnosisScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
-                <StackPanel Margin="20,14" SizeChanged="DiagnosisWidthChanged">
-                  <Border x:Name="Welcome" Style="{StaticResource TweakCardStyle}" Background="{StaticResource GpuSurfaceBrush}" Padding="24">
-                    <StackPanel>
-                      <Viewbox Width="132" Height="98" HorizontalAlignment="Left" Margin="0,0,0,14">
-                        <Canvas Width="132" Height="98">
-                          <Rectangle Canvas.Left="2" Canvas.Top="2" Width="126" Height="76" RadiusX="11" RadiusY="11" Fill="{StaticResource TelemetrySurfaceBrush}" Stroke="{StaticResource AccentBrush}" StrokeThickness="3"/>
-                          <Path Stroke="{StaticResource AccentStrongBrush}" StrokeThickness="4" StrokeLineJoin="Round" Data="M18,42 H41 L51,24 65,57 77,34 85,42 H112 M65,80 V94 M40,94 H90"/>
+              <ScrollViewer x:Name="DiagnosisScroll" SizeChanged="DiagnosisViewportChanged" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+                <StackPanel Margin="16,0,12,12" SizeChanged="DiagnosisWidthChanged">
+                  <StackPanel x:Name="Welcome">
+                    <Grid Height="116" MaxWidth="850" x:Name="ScanArt" IsHitTestVisible="False">
+                      <Grid.Background>
+                        <RadialGradientBrush RadiusX=".38" RadiusY=".5">
+                          <GradientStop Color="#329B87F5"/><GradientStop Color="#009B87F5" Offset="1"/>
+                        </RadialGradientBrush>
+                      </Grid.Background>
+                      <Viewbox Stretch="Uniform">
+                        <Canvas Width="520" Height="116">
+                          <Canvas.Resources>
+                            <LinearGradientBrush x:Key="ScanLine" StartPoint="0,0" EndPoint="1,0">
+                              <GradientStop Color="#009B87F5"/><GradientStop Color="#AD9B87F5" Offset=".34"/>
+                              <GradientStop Color="#AD9B87F5" Offset=".66"/><GradientStop Color="#009B87F5" Offset="1"/>
+                            </LinearGradientBrush>
+                          </Canvas.Resources>
+                          <Path Stroke="{StaticResource ScanLine}" StrokeThickness="1.4" Data="M0,57 H520 M38,39 H145 L165,51 H203 M317,51 H355 L375,39 H482 M46,81 H131 L150,68 H206 M314,68 H370 L389,81 H474 M123,23 H166 L186,37 H198 M322,37 H334 L354,23 H397"/>
+                          <Path Fill="{StaticResource AccentStrongBrush}" Data="M142,39 a3,3 0 1 0 6,0 a3,3 0 1 0 -6,0 M372,39 a3,3 0 1 0 6,0 a3,3 0 1 0 -6,0 M147,68 a3,3 0 1 0 6,0 a3,3 0 1 0 -6,0 M367,68 a3,3 0 1 0 6,0 a3,3 0 1 0 -6,0"/>
+                          <Path Fill="{StaticResource PanelBrush}" Stroke="{StaticResource AccentBrush}" StrokeThickness="2" StrokeLineJoin="Round" Data="M249,80 H271 L275,98 H245 Z M231,99 H289"/>
+                          <Rectangle Canvas.Left="201" Canvas.Top="16" Width="118" Height="70" RadiusX="9" RadiusY="9" StrokeThickness="2" Stroke="{StaticResource AccentStrongBrush}" Fill="{StaticResource WindowBrush}"/>
+                          <Rectangle Canvas.Left="207" Canvas.Top="22" Width="106" Height="56" RadiusX="5" RadiusY="5" Fill="{StaticResource TelemetrySurfaceBrush}"/>
+                          <Path Stroke="{StaticResource VioletEdgeBrush}" StrokeThickness="0.8" Data="M210,38 H310 M210,50 H310 M210,62 H310 M230,25 V75 M245,25 V75 M260,25 V75 M275,25 V75 M290,25 V75"/>
+                          <Path Stroke="#FFCFBEFF" StrokeLineJoin="Round" StrokeThickness="2.6" Data="M214,51 H235 L242,42 250,60 260,30 270,67 279,46 285,51 H306"/>
+                          <Path Stroke="{StaticResource AccentBrush}" StrokeThickness="2" Data="M192,32 V9 H216 M304,9 H328 V32 M192,71 V93 H216 M304,93 H328 V71"/>
                         </Canvas>
                       </Viewbox>
-                      <TextBlock Text="Diagnóstico inteligente" FontSize="30" FontWeight="SemiBold" TextWrapping="Wrap"/>
-                      <TextBlock Text="Descubra o que merece atenção no seu PC e veja o que fazer antes de jogar." TextWrapping="Wrap" FontSize="16" Margin="0,8,0,18"/>
-                      <Border BorderBrush="{StaticResource VioletEdgeBrush}" BorderThickness="0,1,0,1" Padding="0,14" Margin="0,0,0,18">
-                        <StackPanel>
-                          <DockPanel><ui:ThinIcon Kind="Processor" Style="{StaticResource VioletTileGlyph}" Margin="0,0,12,0"/><TextBlock Text="Processador, vídeo e memória" VerticalAlignment="Center" TextWrapping="Wrap"/></DockPanel>
-                          <DockPanel Margin="0,12"><ui:ThinIcon Kind="Activity" Style="{StaticResource VioletTileGlyph}" Margin="0,0,12,0"/><TextBlock Text="Aplicativos e consumo em segundo plano" VerticalAlignment="Center" TextWrapping="Wrap"/></DockPanel>
-                          <DockPanel><ui:ThinIcon Kind="Shield" Style="{StaticResource VioletTileGlyph}" Margin="0,0,12,0"/><TextBlock Text="Windows, drivers e configurações de jogos" VerticalAlignment="Center" TextWrapping="Wrap"/></DockPanel>
-                        </StackPanel>
+                    </Grid>
+                    <TextBlock x:Name="WelcomeTitle" Text="Diagnóstico inteligente" FontSize="32" FontWeight="SemiBold" TextAlignment="Center" TextWrapping="Wrap"/>
+                    <TextBlock Text="Confira o desempenho do PC e veja o que revisar antes de jogar."
+                               FontSize="16" MaxWidth="620" TextWrapping="Wrap" TextAlignment="Center" Foreground="{StaticResource MutedBrush}" Margin="8,7,8,18"/>
+                    <UniformGrid x:Name="FeatureGrid" Columns="3" Margin="-6,0">
+                      <UniformGrid.Resources>
+                        <Style x:Key="Feature" TargetType="Border">
+                          <Setter Property="Background" Value="{StaticResource PanelBrush}"/>
+                          <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}"/>
+                          <Setter Property="BorderThickness" Value="1"/>
+                          <Setter Property="CornerRadius" Value="14"/>
+                          <Setter Property="Margin" Value="6"/>
+                          <Setter Property="Padding" Value="16,22"/>
+                          <Style.Triggers>
+                            <DataTrigger Binding="{Binding Tag, ElementName=FeatureGrid}" Value="Tall">
+                              <Setter Property="Padding" Value="18,38"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding Columns, ElementName=FeatureGrid}" Value="1">
+                              <Setter Property="Padding" Value="16,10"/>
+                              <Setter Property="Margin" Value="6,4"/>
+                            </DataTrigger>
+                          </Style.Triggers>
+                        </Style>
+                        <Style x:Key="FeatureIcon" TargetType="Border" BasedOn="{StaticResource VioletIconTile}">
+                          <Setter Property="DockPanel.Dock" Value="Top"/>
+                          <Setter Property="HorizontalAlignment" Value="Center"/>
+                          <Setter Property="Width" Value="48"/><Setter Property="Height" Value="48"/>
+                          <Setter Property="Margin" Value="0,0,0,12"/>
+                          <Setter Property="Padding" Value="0"/>
+                          <Style.Triggers>
+                            <DataTrigger Binding="{Binding Columns, ElementName=FeatureGrid}" Value="1">
+                              <Setter Property="DockPanel.Dock" Value="Left"/>
+                              <Setter Property="Margin" Value="0,0,16,0"/>
+                            </DataTrigger>
+                          </Style.Triggers>
+                        </Style>
+                        <Style TargetType="StackPanel">
+                          <Setter Property="VerticalAlignment" Value="Top"/>
+                          <Setter Property="TextBlock.TextAlignment" Value="Center"/>
+                          <Style.Triggers>
+                            <DataTrigger Binding="{Binding Columns, ElementName=FeatureGrid}" Value="1">
+                              <Setter Property="TextBlock.TextAlignment" Value="Left"/>
+                              <Setter Property="VerticalAlignment" Value="Center"/>
+                            </DataTrigger>
+                          </Style.Triggers>
+                        </Style>
+                      </UniformGrid.Resources>
+                      <Border Style="{StaticResource Feature}">
+                        <DockPanel>
+                          <Border Style="{StaticResource FeatureIcon}">
+                            <Canvas Width="24" Height="24"><Path Stroke="{StaticResource AccentStrongBrush}" StrokeLineJoin="Round" StrokeThickness="1.65" Data="M5,5 H19 V19 H5 Z M9,9 H15 V15 H9 Z M9,2 V5 M15,2 V5 M9,19 V22 M15,19 V22 M2,9 H5 M2,15 H5 M19,9 H22 M19,15 H22"/></Canvas>
+                          </Border>
+                          <StackPanel>
+                            <TextBlock Text="Hardware" FontSize="18" FontWeight="SemiBold"/>
+                            <TextBlock Text="Processador, placa de vídeo e memória." Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,5,0,0" FontSize="14"/>
+                          </StackPanel>
+                        </DockPanel>
                       </Border>
-                      <CheckBox x:Name="AnalysisLight" Margin="0,0,0,12"><TextBlock Text="Estou em uso leve, sem jogos ou tarefas pesadas" TextWrapping="Wrap"/></CheckBox>
-                      <WrapPanel>
-                        <Button x:Name="RefreshButton" Style="{StaticResource SoftPrimaryButton}" Click="RefreshClicked" Padding="20,13" Margin="0,0,12,8" Content="Iniciar análise"/>
-                        <Button x:Name="Previous" Style="{StaticResource SecondaryButton}" Visibility="Collapsed" Content="Ver último resultado" Click="ShowPrevious" Margin="0,0,0,8"/>
-                      </WrapPanel>
-                      <TextBlock Text="Cerca de 25 segundos · Somente leitura" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap"/>
-                      <TextBlock x:Name="LastAnalysis" Margin="0,6,0,0" TextWrapping="Wrap" Foreground="{StaticResource AccentStrongBrush}"/>
-                    </StackPanel>
-                  </Border>
+                      <Border Style="{StaticResource Feature}">
+                        <DockPanel>
+                          <Border Style="{StaticResource FeatureIcon}">
+                            <Canvas Width="24" Height="24"><Path Stroke="{StaticResource AccentStrongBrush}" StrokeLineJoin="Round" StrokeThickness="1.65" Data="M3,3 H10 V10 H3 Z M14,3 H21 V10 H14 Z M3,14 H10 V21 H3 Z M14,21 V18 M17.5,21 V13 M21,21 V16"/></Canvas>
+                          </Border>
+                          <StackPanel>
+                            <TextBlock Text="Aplicativos" FontSize="18" FontWeight="SemiBold"/>
+                            <TextBlock Text="Processos e consumo de recursos." Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,5,0,0" FontSize="14"/>
+                          </StackPanel>
+                        </DockPanel>
+                      </Border>
+                      <Border Style="{StaticResource Feature}">
+                        <DockPanel>
+                          <Border Style="{StaticResource FeatureIcon}">
+                            <Canvas Width="24" Height="24"><Path Stroke="{StaticResource AccentStrongBrush}" StrokeLineJoin="Round" StrokeThickness="1.65" Data="M4,4 H20 Q22,4 22,6 V18 Q22,20 20,20 H4 Q2,20 2,18 V6 Q2,4 4,4 Z M6,9 H9 M13,9 H18 M6,15 H12 M16,15 H18 M9,9 A2,2 0 1 0 13,9 A2,2 0 1 0 9,9 M12,15 A2,2 0 1 0 16,15 A2,2 0 1 0 12,15"/></Canvas>
+                          </Border>
+                          <StackPanel>
+                            <TextBlock Text="Sistema" FontSize="18" FontWeight="SemiBold"/>
+                            <TextBlock Text="Windows, drivers e configurações de jogos." Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,5,0,0" FontSize="14"/>
+                          </StackPanel>
+                        </DockPanel>
+                      </Border>
+                    </UniformGrid>
+                    <CheckBox x:Name="AnalysisLight" Style="{StaticResource ToggleSwitch}" Margin="0,10,0,0"
+                              AutomationProperties.Name="Computador em uso leve"
+                              AutomationProperties.HelpText="Ative se você não estiver jogando ou executando tarefas pesadas.">
+                      <CheckBox.Template>
+                        <ControlTemplate TargetType="CheckBox">
+                          <Border x:Name="Option" Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="14" Padding="18,15">
+                            <DockPanel>
+                              <ui:ThinIcon Kind="Bolt" Style="{StaticResource VioletTileGlyph}" Margin="0,0,14,0"/>
+                              <Border x:Name="Track" DockPanel.Dock="Right" Width="54" Height="28" VerticalAlignment="Center" Margin="12,0,0,0"
+                                      CornerRadius="14" Background="{StaticResource ToggleTrackBrush}" BorderBrush="{StaticResource VioletEdgeBrush}" BorderThickness="1">
+                                <Ellipse x:Name="Thumb" Width="18" Height="18" Margin="4,0" HorizontalAlignment="Left" Fill="{StaticResource SwitchThumbBrush}"/>
+                              </Border>
+                              <StackPanel>
+                                <TextBlock Text="Computador em uso leve" FontWeight="SemiBold" TextWrapping="Wrap" FontSize="16"/>
+                                <TextBlock Text="Ative se você não estiver jogando ou executando tarefas pesadas." Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                              </StackPanel>
+                            </DockPanel>
+                          </Border>
+                          <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                              <Setter TargetName="Track" Property="Background" Value="{StaticResource AccentBrush}"/>
+                              <Setter TargetName="Track" Property="BorderBrush" Value="{StaticResource AccentStrongBrush}"/>
+                              <Setter TargetName="Thumb" Property="HorizontalAlignment" Value="Right"/>
+                            </Trigger>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Option" Property="BorderBrush" Value="{StaticResource AccentBrush}"/></Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Option" Property="BorderBrush" Value="{StaticResource FocusBrush}"/></Trigger>
+                            <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Option" Property="Opacity" Value="0.5"/></Trigger>
+                          </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                      </CheckBox.Template>
+                    </CheckBox>
+                    <Button x:Name="RefreshButton" Style="{StaticResource SoftPrimaryButton}" Click="RefreshClicked" HorizontalAlignment="Center"
+                            Padding="46,16" Margin="0,24,0,10" AutomationProperties.Name="Iniciar análise">
+                      <StackPanel Orientation="Horizontal">
+                        <ui:ThinIcon Kind="Activity" Width="23" Height="23" Margin="0,0,12,0"/>
+                        <TextBlock Text="Iniciar análise" FontWeight="SemiBold" FontSize="18" VerticalAlignment="Center"/>
+                      </StackPanel>
+                    </Button>
+                    <TextBlock Text="Cerca de 25 segundos • Somente leitura" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" TextAlignment="Center"/>
+                    <TextBlock x:Name="LastAnalysis" Margin="0,10,0,0" TextAlignment="Center" TextWrapping="Wrap" Foreground="{StaticResource AccentStrongBrush}"/>
+                    <Button x:Name="Previous" Style="{StaticResource SecondaryButton}" Visibility="Collapsed" Content="Ver último resultado" Click="ShowPrevious" HorizontalAlignment="Center" Margin="0,6,0,0"/>
+                  </StackPanel>
                   <StackPanel x:Name="Working" Visibility="Collapsed" IsVisibleChanged="SpinChanged">
-                    <Border Style="{StaticResource TweakCardStyle}" Background="{StaticResource GpuSurfaceBrush}">
+                    <Border Style="{StaticResource TweakCardStyle}" Background="{StaticResource PanelBrush}">
                       <StackPanel>
                         <DockPanel>
                           <Grid Width="62" Height="62" Margin="0,0,16,0">
@@ -544,7 +666,7 @@
                     <ItemsControl x:Name="Totals" Tag="1" Margin="-5,6">
                       <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="{Binding Tag, RelativeSource={RelativeSource AncestorType=ItemsControl}}"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                       <ItemsControl.ItemTemplate><DataTemplate>
-                        <Border Style="{StaticResource TweakCardStyle}" Margin="5" Padding="14">
+                        <Border Style="{StaticResource TweakCardStyle}" Background="{StaticResource PanelBrush}" Margin="5" Padding="14">
                           <StackPanel>
                             <TextBlock Text="{Binding Count}" FontSize="28" FontWeight="Bold" Foreground="{Binding Color}"/>
                             <TextBlock Text="{Binding Name}" TextWrapping="Wrap" FontWeight="SemiBold"/>
@@ -555,7 +677,7 @@
                     <ItemsControl x:Name="Categories" Tag="1" Margin="-5,0">
                       <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="{Binding Tag, RelativeSource={RelativeSource AncestorType=ItemsControl}}"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                       <ItemsControl.ItemTemplate><DataTemplate>
-                        <Border Style="{StaticResource TweakCardStyle}" Padding="15" Margin="5">
+                        <Border Style="{StaticResource TweakCardStyle}" Background="{StaticResource PanelBrush}" Padding="15" Margin="5">
                           <DockPanel>
                             <WrapPanel DockPanel.Dock="Bottom" Margin="0,10,0,0">
                               <Button Content="Ver detalhes" Tag="{Binding Rows}" Style="{StaticResource SecondaryButton}" Click="ShowDetails" Margin="0,0,5,4"/>
@@ -712,6 +834,16 @@
                   </Grid>
                 </Grid>
               </Border>
+              <StackPanel x:Name="SelectionRail">
+                <StackPanel.Style>
+                  <Style TargetType="StackPanel">
+                    <Style.Triggers>
+                      <DataTrigger Binding="{Binding IsSelected, ElementName=DiagnosisTab}" Value="True">
+                        <Setter Property="Visibility" Value="Collapsed"/>
+                      </DataTrigger>
+                    </Style.Triggers>
+                  </Style>
+                </StackPanel.Style>
               <Border Height="1" Margin="2,12,2,9" Background="{StaticResource VioletEdgeBrush}"/>
               <Grid Margin="3,0,3,5">
                 <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
@@ -720,6 +852,7 @@
                            Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center"/>
               </Grid>
               <Grid MinHeight="55" MaxHeight="112"><ListView x:Name="SelectedProcessesList" ItemsSource="{Binding SelectedProcesses}" Background="Transparent" BorderThickness="0" ScrollViewer.VerticalScrollBarVisibility="Auto" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.CanContentScroll="False" PreviewMouseWheel="SmoothScrollPreviewMouseWheel"><ListView.ItemTemplate><DataTemplate><Grid Margin="4,5"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="54"/><ColumnDefinition Width="72"/></Grid.ColumnDefinitions><TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis"/><TextBlock Grid.Column="1" Text="{Binding CpuText}" HorizontalAlignment="Right" Foreground="{StaticResource AccentStrongBrush}"/><TextBlock Grid.Column="2" Text="{Binding MemoryText}" HorizontalAlignment="Right" Foreground="{StaticResource MutedBrush}"/></Grid></DataTemplate></ListView.ItemTemplate></ListView><TextBlock x:Name="SelectedProcessesEmptyText" Text="Nenhum processo selecionado.&#x0a;Marque itens na lista de processos." Foreground="{StaticResource MutedBrush}" TextAlignment="Center" TextWrapping="Wrap" VerticalAlignment="Center" Margin="8" IsHitTestVisible="False"/></Grid>
+              </StackPanel>
             </StackPanel>
 
             <Grid x:Name="StoragePanel" Grid.Row="2" Visibility="Collapsed">

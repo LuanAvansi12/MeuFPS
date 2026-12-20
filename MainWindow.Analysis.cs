@@ -164,9 +164,21 @@ public partial class MainWindow
     }
 
     private bool _graphicsAvailable, _processesAvailable;
+    private void DiagnosisViewportChanged(object sender, SizeChangedEventArgs e)
+    {
+        var tall = e.NewSize.Height >= 790 && e.NewSize.Width >= 750;
+        FeatureGrid.Tag = tall ? "Tall" : null;
+        WelcomeTitle.FontSize = tall ? 38 : 32;
+        ScanArt.Margin = tall ? new Thickness(0, 18, 0, 10) : default;
+        FeatureGrid.Margin = tall ? new Thickness(-6, 18, -6, 8) : new Thickness(-6, 0, -6, 0);
+        RefreshButton.Margin = new Thickness(0, tall ? 38 : 24, 0, 10);
+    }
+
     private void DiagnosisWidthChanged(object sender, SizeChangedEventArgs e)
     {
         if (Steps == null || Categories == null || Totals == null) return;
+        FeatureGrid.Columns = e.NewSize.Width < 690 ? 1 : 3;
+        ScanArt.Height = FeatureGrid.Columns == 1 ? 76 : 116;
         Totals.Tag = Steps.Tag = Categories.Tag = DiagnosisRun.Columns(e.NewSize.Width);
     }
 

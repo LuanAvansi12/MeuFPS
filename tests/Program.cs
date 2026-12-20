@@ -306,12 +306,31 @@ static void CheckDiagnosisView(string root)
                     if (page == view.Working)
                     {
                         view.MainTabs.SelectedItem = view.ProcessesTab;
+                        Assert(view.SelectionRail.Visibility == System.Windows.Visibility.Visible, "selecionados em Processos");
                         view.MainTabs.SelectedItem = view.DiagnosisTab;
                         Assert(view.Working.Visibility == System.Windows.Visibility.Visible, "estado após navegação");
                     }
                     content.Measure(size);
                     content.Arrange(new System.Windows.Rect(size));
                     content.UpdateLayout();
+                    if (page == view.Welcome)
+                    {
+                        var cards = view.FeatureGrid.Children.Cast<System.Windows.Controls.Border>().ToArray();
+                        Assert(cards.Length == 3 && view.FeatureGrid.Columns == (size.Width < 700 ? 1 : 3), "grade inicial");
+                        Assert(cards.All(c => c.ActualWidth > 180 && Math.Abs(c.ActualWidth - cards[0].ActualWidth) <= 1 &&
+                            Math.Abs(c.ActualHeight - cards[0].ActualHeight) <= 1), "proporções dos cartões");
+                        Assert(view.AnalysisLight.IsChecked == false && view.AnalysisLight.Focusable &&
+                            view.AnalysisLight.IsTabStop && view.SelectionRail.Visibility == System.Windows.Visibility.Collapsed,
+                            "interruptor e painel do diagnóstico");
+                        var titles = cards.Select(c => ((System.Windows.Controls.DockPanel)c.Child).Children[1])
+                            .Select(p => p.TranslatePoint(new System.Windows.Point(), view.FeatureGrid).Y).ToArray();
+                        Assert(view.FeatureGrid.Columns == 1 || titles.Max() - titles.Min() <= 1, "alinhamento de títulos");
+                        Assert(view.Welcome.ActualWidth <= view.DiagnosisScroll.ViewportWidth &&
+                            view.RefreshButton.ActualHeight >= 50, "limites do conteúdo e ação principal");
+                        var center = view.RefreshButton.TranslatePoint(new System.Windows.Point(view.RefreshButton.ActualWidth / 2, 0), view.Welcome);
+                        Assert(Math.Abs(center.X - view.Welcome.ActualWidth / 2) <= 1, "ação centralizada");
+                        Console.WriteLine($"Entrada: {view.FeatureGrid.Columns} colunas, cartão {cards[0].ActualWidth} x {cards[0].ActualHeight}, altura {view.Welcome.ActualHeight}.");
+                    }
                     Assert(view.DiagnosisScroll.ViewportWidth > 0 && view.DiagnosisScroll.ScrollableWidth < 1,
                         "largura do diagnóstico " + size);
                 }
