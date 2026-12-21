@@ -445,6 +445,17 @@ public partial class MainWindow : Window
             ProcessColumnHeader.SetBinding(WidthProperty, new System.Windows.Data.Binding(nameof(ActualWidth)) { Source = viewport });
     }
 
+    private void ReviewHeaderChanged(object sender, SizeChangedEventArgs e)
+    {
+        if (!e.WidthChanged) return;
+        var inline = e.NewSize.Width >= 1120;
+        ActionsColumn.Width = inline ? new GridLength(1.55, GridUnitType.Star) : new GridLength(0);
+        Grid.SetRow(ReviewActions, inline ? 0 : 1);
+        Grid.SetColumn(ReviewActions, inline ? 1 : 0);
+        Grid.SetColumnSpan(ReviewActions, inline ? 1 : 2);
+        ReviewActions.Margin = new Thickness(0, inline ? 0 : 10, 0, 0);
+    }
+
     private void QuickCardsSizeChanged(object sender, SizeChangedEventArgs e)
     {
         if (e.WidthChanged && sender is System.Windows.Controls.Primitives.UniformGrid cards)

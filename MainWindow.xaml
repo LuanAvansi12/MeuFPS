@@ -79,38 +79,57 @@
           <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
           <ui:CockpitTabs x:Name="MainTabs" SelectedIndex="0" SelectionChanged="MainTabsSelectionChanged" Style="{StaticResource CockpitTabControl}" IsTabStop="False" KeyboardNavigation.TabNavigation="Continue">
             <TabItem Header="Ajustes principais"><Border Style="{StaticResource WorkspacePanel}" Background="Transparent" BorderThickness="0" Padding="24,12,6,8"><Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-              <DockPanel Margin="0,0,0,24">
-                <Border DockPanel.Dock="Left" Style="{StaticResource VioletIconTile}" Width="62" Height="58" Margin="0,0,15,0">
-                  <ui:ThinIcon Kind="Settings" Style="{StaticResource VioletTileGlyph}"/>
-                </Border>
-                <StackPanel VerticalAlignment="Center">
-                  <TextBlock Text="Revisar ajustes" FontSize="38" FontWeight="SemiBold" TextWrapping="Wrap"/>
-                  <TextBlock x:Name="ModeHintText" Text="Cada alteração exige confirmação antes de gravar no Windows."
-                             Foreground="{StaticResource TextBrush}" FontSize="{StaticResource TypeBodyEmphasis}" TextWrapping="Wrap" Margin="0,4,0,0"/>
-                </StackPanel>
-              </DockPanel>
-              <WrapPanel Grid.Row="1" Margin="0,0,0,15" VerticalAlignment="Center">
-                <Button x:Name="ApplyAllButton" Tag="AllTweaksActive" Style="{StaticResource SoftPrimaryButton}"
-                        Margin="0,0,12,8" Click="ApplyAllClicked" MinHeight="60" Padding="16,8" ToolTip="Ativar todos os ajustes pendentes">
-                  <DockPanel>
-                    <Grid DockPanel.Dock="Left" Width="30" Margin="0,0,12,0">
-                      <ui:ThinIcon Kind="Bolt" Width="28" Height="28"/>
-                      <Grid x:Name="OptimizationActiveBadge" Visibility="Collapsed" Background="{StaticResource SuccessSurfaceBrush}">
-                        <Ellipse x:Name="OptimizationPulseRing" Width="29" Height="29" RenderTransformOrigin="0.5,0.5">
-                          <Ellipse.RenderTransform><ScaleTransform x:Name="OptimizationPulseScale"/></Ellipse.RenderTransform>
-                        </Ellipse>
-                        <ui:ThinIcon Kind="Bolt" Width="28" Height="28" Foreground="{StaticResource SuccessBrush}"/>
+              <Grid x:Name="ReviewHeader" SizeChanged="ReviewHeaderChanged" Margin="0,0,8,12">
+                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition x:Name="ActionsColumn" Width="0"/></Grid.ColumnDefinitions>
+                <DockPanel Margin="0,0,12,0">
+                  <Border DockPanel.Dock="Left" Style="{StaticResource VioletIconTile}" Width="62" Height="58" Margin="0,0,15,0">
+                    <ui:ThinIcon Kind="Settings" Style="{StaticResource VioletTileGlyph}"/>
+                  </Border>
+                  <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="Revisar ajustes" FontSize="30" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                    <TextBlock x:Name="ModeHintText" Text="Cada alteração exige confirmação antes de gravar no Windows."
+                               Foreground="{StaticResource MutedBrush}" FontSize="14" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                  </StackPanel>
+                </DockPanel>
+                <Grid x:Name="ReviewActions" Grid.Row="1" Grid.ColumnSpan="2" Margin="0,10,0,0">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="1.65*"/><ColumnDefinition Width="1.12*"/><ColumnDefinition Width="*"/>
+                  </Grid.ColumnDefinitions>
+                  <Button x:Name="ApplyAllButton" Tag="AllTweaksActive" Style="{StaticResource SoftPrimaryButton}"
+                          Click="ApplyAllClicked" Margin="0" MinHeight="60" Padding="8,6" ToolTip="Ativar todos os ajustes pendentes">
+                    <DockPanel>
+                      <Grid DockPanel.Dock="Left" Width="30" Margin="0,0,6,0">
+                        <ui:ThinIcon Kind="Bolt" Width="28" Height="28"/>
+                        <Grid x:Name="OptimizationActiveBadge" Visibility="Collapsed" Background="{StaticResource SuccessSurfaceBrush}">
+                          <Ellipse x:Name="OptimizationPulseRing" Width="29" Height="29" RenderTransformOrigin="0.5,0.5">
+                            <Ellipse.RenderTransform><ScaleTransform x:Name="OptimizationPulseScale"/></Ellipse.RenderTransform>
+                          </Ellipse>
+                          <ui:ThinIcon Kind="Bolt" Width="28" Height="28" Foreground="{StaticResource SuccessBrush}"/>
+                        </Grid>
                       </Grid>
-                    </Grid>
-                    <StackPanel VerticalAlignment="Center">
-                      <TextBlock x:Name="ApplyAllButtonTitle" Text="Ativar todas as melhorias" FontSize="{StaticResource TypeBodyEmphasis}"/>
-                      <TextBlock x:Name="ApplyAllButtonSubtitle" Text="Aplicar os 4 ajustes recomendados" Foreground="{StaticResource MutedBrush}" Margin="0,2,0,0"/>
-                    </StackPanel>
-                  </DockPanel>
-                </Button>
-                <Button MinHeight="60" Margin="0,0,12,8" Click="RestoreSelectedClicked" Style="{StaticResource SecondaryButton}" ToolTip="Restaurar selecionado" AutomationProperties.Name="Restaurar selecionado" Padding="11,8"><ui:ThinIcon Kind="Undo"/></Button>
-                <Button MinHeight="60" Margin="0,0,12,8" Click="RestoreAllClicked" Style="{StaticResource SecondaryButton}" ToolTip="Restaurar tudo" AutomationProperties.Name="Restaurar tudo" Padding="11,8"><ui:ThinIcon Kind="Refresh"/></Button>
-              </WrapPanel>
+                      <StackPanel VerticalAlignment="Center">
+                        <TextBlock x:Name="ApplyAllButtonTitle" Text="Ativar todas as melhorias" FontSize="14" TextWrapping="Wrap"/>
+                        <TextBlock x:Name="ApplyAllButtonSubtitle" FontSize="12" TextWrapping="Wrap" Text="Aplicar os 4 ajustes recomendados" Foreground="{StaticResource MutedBrush}" Margin="0,2,0,0"/>
+                      </StackPanel>
+                    </DockPanel>
+                  </Button>
+                  <Button Grid.Column="1" MinHeight="60" Margin="8,0,0,0" Padding="8,6" Style="{StaticResource SecondaryButton}"
+                          Click="RestoreSelectedClicked" ToolTip="Recupera o valor original salvo apenas para o ajuste selecionado." AutomationProperties.Name="Restaurar selecionado">
+                    <DockPanel>
+                      <ui:ThinIcon Kind="Undo" Width="20" Height="20" Margin="0,0,6,0"/>
+                      <TextBlock Text="Restaurar selecionado" FontSize="14" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                    </DockPanel>
+                  </Button>
+                  <Button Grid.Column="2" MinHeight="60" Margin="8,0,0,0" Padding="8,6" Style="{StaticResource SecondaryButton}"
+                          Click="RestoreAllClicked" ToolTip="Recupera os valores originais de todos os ajustes salvos pelo MeuFPS." AutomationProperties.Name="Restaurar todos">
+                    <DockPanel>
+                      <ui:ThinIcon Kind="Refresh" Width="20" Height="20" Margin="0,0,6,0"/>
+                      <TextBlock Text="Restaurar todos" FontSize="14" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                    </DockPanel>
+                  </Button>
+                </Grid>
+              </Grid>
               <Border Grid.Row="2" Margin="-8,0,0,0" PreviewMouseWheel="SmoothScrollPreviewMouseWheel">
                 <ScrollViewer x:Name="AdjustmentsScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                   <StackPanel>
