@@ -390,6 +390,22 @@ static void CheckDiagnosisView(string root)
             app.InitializeComponent();
             var view = new MainWindow(root);
             var content = (System.Windows.FrameworkElement)view.Content;
+            static void Click(System.Windows.Controls.Button button) =>
+                button.RaiseEvent(new System.Windows.RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
+            static string? VisibleLabel(System.Windows.DependencyObject node)
+            {
+                if (node is System.Windows.Controls.TextBlock label) return label.Text;
+                for (int i = 0; i < System.Windows.Media.VisualTreeHelper.GetChildrenCount(node); i++)
+                    if (VisibleLabel(System.Windows.Media.VisualTreeHelper.GetChild(node, i)) is string text) return text;
+                return null;
+            }
+            var plan = new PowerPlan(Guid.NewGuid(), "Equilibrado");
+            view.OpenTurboEditor([plan], plan.Id);
+            view.TurboFavorites.Text = "Teste";
+            view.TurboPlan.SelectedIndex = 1;
+            Click(view.TurboSave);
+            var preferences = LocalState.Load<TurboOptions>(Path.Combine(root, "turbo-options.json"));
+            Assert(preferences?.Plan == plan.Id && preferences.Favorites == "Teste" && view.TurboStatus.Text == "Desativado", "salvar sem ativar");
             Assert(view.MainTabs.Items.Count == 7, "sete abas");
             view.MainTabs.SelectedItem = view.DiagnosisTab;
             var findings = DiagnosticRuleEngine.Evaluate(new([], [], DiagnosticContext.Unknown, default, [],
@@ -403,10 +419,19 @@ static void CheckDiagnosisView(string root)
             foreach (var size in new[] { new System.Windows.Size(640, 600), new System.Windows.Size(1024, 768), new System.Windows.Size(1920, 1080) })
             {
                 view.MainTabs.SelectedIndex = 0;
-                view.TurboEditor.Visibility = System.Windows.Visibility.Visible;
+                view.OpenTurboEditor([plan], plan.Id);
+                Assert(!view.MainSurface.IsEnabled && view.TurboFavorites.Text == "Teste" && view.TurboPlan.SelectedIndex == 1, "cancelamento preserva preferências");
+                Click(view.TurboReset);
+                Assert(view.TurboFavorites.Text == new TurboOptions().Favorites && view.TurboPlan.SelectedIndex == 0, "padrões");
                 content.Measure(size);
                 content.Arrange(new System.Windows.Rect(size));
                 content.UpdateLayout();
+                Assert(VisibleLabel(view.TurboPlan) == "Manter plano atual", "nome amigável do plano");
+                var save = view.TurboSave.TranslatePoint(new System.Windows.Point(), content);
+                Assert(view.TurboScroll.ScrollableWidth < 1 && view.TurboScroll.ActualHeight > 0 &&
+                    save.X + view.TurboSave.ActualWidth <= size.Width && save.Y + view.TurboSave.ActualHeight <= size.Height, "modal responsivo");
+                Click(view.TurboCancel);
+                Assert(view.MainSurface.IsEnabled && view.TurboEditor.Visibility == System.Windows.Visibility.Collapsed, "fechar modal");
                 var pair = view.QuickCards.Children.Cast<System.Windows.Controls.Border>().ToArray();
                 var turbo = view.TurboAction.TranslatePoint(new System.Windows.Point(), view.QuickCards);
                 var gpu = view.GameGpuAction.TranslatePoint(new System.Windows.Point(), view.QuickCards);

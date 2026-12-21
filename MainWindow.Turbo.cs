@@ -39,28 +39,56 @@ public partial class MainWindow
 
     private async void CustomizeTurbo(object sender, RoutedEventArgs e)
     {
-        if (TurboEditor.Visibility == Visibility.Visible)
-        {
-            TurboEditor.Visibility = Visibility.Collapsed;
-            ShowTurboState();
-            return;
-        }
+        if (_turboBusy || _turbo.Pending || TurboEditor.Visibility == Visibility.Visible) return;
         TurboAction.IsEnabled = TurboCustomize.IsEnabled = false;
         try
         {
-            var plans = await Task.Run(_plans.Plans);
-            var active = _plans.Active();
-            TurboEnergy.Text = $"Atual: {plans.FirstOrDefault(x => x.Id == active)?.Name ?? "N/D"} · Planos de desempenho podem elevar consumo e temperatura.";
-            TurboPlan.ItemsSource = new[] { new PowerPlan(Guid.Empty, "Manter plano atual") }.Concat(plans);
-            TurboPlan.SelectedIndex = Array.FindIndex(plans, p => p.Id == _options.Plan) + 1;
-            TurboClose.IsChecked = _options.CloseApps;
-            TurboLight.IsChecked = _options.Light;
-            TurboReopen.IsChecked = _options.Reopen;
-            TurboFavorites.Text = _options.Favorites;
-            TurboEditor.Visibility = Visibility.Visible;
+            var (plans, active) = await Task.Run(() => (_plans.Plans(), _plans.Active()));
+            OpenTurboEditor(plans, active);
         }
-        catch (Exception ex) { TurboReport.Text = ex.Message; }
+        catch { TurboReport.Text = "Não foi possível consultar os planos de energia."; }
         finally { ShowTurboState(); }
+    }
+
+    internal void OpenTurboEditor(PowerPlan[] plans, Guid active)
+    {
+        TurboPlan.ItemsSource = new[] { new PowerPlan(Guid.Empty, "Manter plano atual") }.Concat(plans).ToArray();
+        TurboEnergy.Text = $"Atual: {plans.FirstOrDefault(x => x.Id == active)?.Name ?? "N/D"} · Planos de desempenho podem elevar consumo e temperatura.";
+        LoadTurboDraft(_options);
+        MainSurface.IsEnabled = false;
+        TurboEditor.Visibility = Visibility.Visible;
+        TurboScroll.ScrollToTop();
+        TurboLight.Focus();
+        if (SystemParameters.ClientAreaAnimation)
+            TurboEditor.BeginAnimation(OpacityProperty, new System.Windows.Media.Animation.DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(130)));
+    }
+
+    private void LoadTurboDraft(TurboOptions options)
+    {
+        TurboError.Text = "";
+        TurboLight.IsChecked = options.Light;
+        TurboClose.IsChecked = options.CloseApps;
+        TurboReopen.IsChecked = options.Reopen;
+        TurboFavorites.Text = options.Favorites;
+        TurboPlan.SelectedValue = options.Plan;
+        if (TurboPlan.SelectedIndex < 0) TurboPlan.SelectedIndex = 0;
+    }
+
+    private void ResetTurbo(object sender, RoutedEventArgs e) => LoadTurboDraft(new());
+
+    private void TurboEditorKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        if (e.Key != System.Windows.Input.Key.Escape || TurboPlan.IsDropDownOpen) return;
+        CancelTurbo(sender, e);
+        e.Handled = true;
+    }
+
+    private void CancelTurbo(object sender, RoutedEventArgs e)
+    {
+        TurboEditor.Visibility = Visibility.Collapsed;
+        MainSurface.IsEnabled = true;
+        ShowTurboState();
+        TurboCustomize.Focus();
     }
 
     private void SaveTurbo(object sender, RoutedEventArgs e)
@@ -69,13 +97,12 @@ public partial class MainWindow
         {
             var options = new TurboOptions(TurboClose.IsChecked == true, TurboLight.IsChecked == true,
                 TurboReopen.IsChecked == true, TurboFavorites.Text, (TurboPlan.SelectedItem as PowerPlan)?.Id ?? Guid.Empty);
-            if (_realMode) LocalState.Save(OptionsFile, options);
+            LocalState.Save(OptionsFile, options);
             _options = options;
-            TurboEditor.Visibility = Visibility.Collapsed;
+            CancelTurbo(sender, e);
             TurboReport.Text = "Preferências salvas. Nenhuma otimização foi aplicada.";
-            ShowTurboState();
         }
-        catch (Exception ex) { TurboReport.Text = ex.Message; }
+        catch { TurboError.Text = "Não foi possível salvar. Verifique o acesso à pasta de dados e tente novamente."; }
     }
 
     private static string Fingerprint(string path)
@@ -177,6 +204,7 @@ public partial class MainWindow
 
     private void GoProcesses(object sender, RoutedEventArgs e)
     {
+        CancelTurbo(sender, e);
         RunningMode.IsChecked = true;
         MainTabs.SelectedItem = ProcessesTab;
         SwitchProcesses(sender, e);
