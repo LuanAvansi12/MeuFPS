@@ -445,6 +445,12 @@ public partial class MainWindow : Window
             ProcessColumnHeader.SetBinding(WidthProperty, new System.Windows.Data.Binding(nameof(ActualWidth)) { Source = viewport });
     }
 
+    private void QuickCardsSizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        if (e.WidthChanged && sender is System.Windows.Controls.Primitives.UniformGrid cards)
+            cards.Columns = e.NewSize.Width >= 840 ? 2 : 1;
+    }
+
     private void TweaksGridSizeChanged(object sender, SizeChangedEventArgs e)
     {
         if (!e.WidthChanged || sender is not ListView list) return;

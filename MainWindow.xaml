@@ -114,20 +114,38 @@
               <Border Grid.Row="2" Margin="-8,0,0,0" PreviewMouseWheel="SmoothScrollPreviewMouseWheel">
                 <ScrollViewer x:Name="AdjustmentsScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                   <StackPanel>
-                    <Border Style="{StaticResource TweakCardStyle}" Margin="8,4,8,12" Background="{StaticResource PanelBrush}">
-                      <StackPanel>
-                        <DockPanel>
-                          <Border Style="{StaticResource VioletIconTile}" Margin="0,0,14,0"><ui:ThinIcon Kind="Bolt" Style="{StaticResource VioletTileGlyph}"/></Border>
-                          <TextBlock x:Name="TurboStatus" DockPanel.Dock="Right" Text="Desativado" MaxWidth="145" VerticalAlignment="Center" TextWrapping="Wrap" FontWeight="SemiBold" AutomationProperties.LiveSetting="Polite"/>
-                          <StackPanel Margin="0,0,10,0">
-                            <TextBlock Text="Modo Turbo" FontSize="21" FontWeight="SemiBold"/>
-                            <TextBlock Text="Prepare o PC para jogar com ajustes temporários e aplicativos escolhidos por você." Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,4,0,0"/>
-                          </StackPanel>
-                        </DockPanel>
-                        <WrapPanel Margin="0,14,0,0">
-                          <Button x:Name="TurboAction" Click="ToggleTurbo" Style="{StaticResource SoftPrimaryButton}" Content="Ativar Modo Turbo" Margin="0,0,8,6"/>
-                          <Button x:Name="TurboCustomize" Click="CustomizeTurbo" Style="{StaticResource SecondaryButton}" Content="Personalizar" Margin="0,0,8,6"/>
-                        </WrapPanel>
+                    <UniformGrid x:Name="QuickCards" Columns="1" SizeChanged="QuickCardsSizeChanged">
+                      <Border Style="{StaticResource TweakCardStyle}" Margin="8,6" Background="{StaticResource PanelBrush}">
+                        <Grid>
+                          <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                          <DockPanel>
+                            <Border Style="{StaticResource VioletIconTile}" Margin="0,0,14,0"><ui:ThinIcon Kind="Bolt" Style="{StaticResource VioletTileGlyph}"/></Border>
+                            <TextBlock x:Name="TurboStatus" DockPanel.Dock="Right" Text="Desativado" MaxWidth="145" VerticalAlignment="Center" TextWrapping="Wrap" FontWeight="SemiBold" AutomationProperties.LiveSetting="Polite"/>
+                            <TextBlock Text="Modo Turbo" FontSize="20" FontWeight="SemiBold" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                          </DockPanel>
+                          <TextBlock Grid.Row="1" Text="Prepare o PC para jogar com ajustes temporários e aplicativos escolhidos por você." Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,12,0,14"/>
+                          <WrapPanel Grid.Row="2" VerticalAlignment="Bottom">
+                            <Button x:Name="TurboAction" Click="ToggleTurbo" Style="{StaticResource SoftPrimaryButton}" Content="Ativar Modo Turbo" MinHeight="44" Margin="0,4,8,0"/>
+                            <Button x:Name="TurboCustomize" Click="CustomizeTurbo" Style="{StaticResource SecondaryButton}" Content="Personalizar" MinHeight="44" Margin="0,4,8,0"/>
+                          </WrapPanel>
+                        </Grid>
+                      </Border>
+                      <Border Style="{StaticResource TweakCardStyle}" Margin="8,6" Background="{StaticResource PanelBrush}">
+                        <Grid>
+                          <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                          <DockPanel>
+                            <Border Style="{StaticResource VioletIconTile}" Margin="0,0,14,0"><ui:ThinIcon Kind="Monitor" Style="{StaticResource VioletTileGlyph}"/></Border>
+
+                            <TextBlock Text="Preferência de GPU por jogo" FontSize="20" FontWeight="SemiBold" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                          </DockPanel>
+                          <TextBlock Grid.Row="1" Text="Selecione o executável (.exe) do jogo para configurar a preferência gráfica no Windows." Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,12,0,14"/>
+                          <WrapPanel Grid.Row="2" VerticalAlignment="Bottom">
+                            <Button x:Name="GameGpuAction" Content="Configurar GPU do jogo" Click="ChooseGameGpuExecutableClicked" Style="{StaticResource SoftPrimaryButton}" MinHeight="44" Margin="0,4,8,0"/>
+                          </WrapPanel>
+                        </Grid>
+                      </Border>
+                    </UniformGrid>
+                    <StackPanel Margin="8,0,8,6">
                         <ProgressBar x:Name="TurboProgress" Height="5" Visibility="Collapsed" Foreground="{StaticResource AccentBrush}"/>
                         <TextBlock x:Name="TurboReport" TextWrapping="Wrap" Foreground="{StaticResource AccentStrongBrush}" AutomationProperties.LiveSetting="Polite"/>
                         <StackPanel x:Name="TurboEditor" Visibility="Collapsed" Margin="0,10,0,0">
@@ -143,33 +161,12 @@
                           <TextBlock x:Name="TurboEnergy" TextWrapping="Wrap" Foreground="{StaticResource WarningBrush}" Margin="0,6"/>
                           <Button Content="Salvar preferências" Click="SaveTurbo" Style="{StaticResource SoftPrimaryButton}" HorizontalAlignment="Left"/>
                         </StackPanel>
-                      </StackPanel>
-                    </Border>
-                    <Border Style="{StaticResource TweakCardStyle}" Margin="8,4,8,23" Background="{StaticResource GpuSurfaceBrush}">
-                      <Grid>
-                        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                        <Border Style="{StaticResource VioletIconTile}" Width="60" Height="54" Margin="0,0,14,0">
-                          <ui:ThinIcon Kind="Monitor" Style="{StaticResource VioletTileGlyph}"/>
-                        </Border>
-                        <StackPanel Grid.Column="1">
-                          <DockPanel LastChildFill="True">
-                            <Button DockPanel.Dock="Right" Content="Configurar GPU do jogo" Click="ChooseGameGpuExecutableClicked"
-                                    Style="{StaticResource SoftPrimaryButton}" Margin="12,0,0,0" VerticalAlignment="Center" MinHeight="45"/>
-                            <StackPanel VerticalAlignment="Center">
-                              <TextBlock Text="Preferência de GPU por jogo" FontSize="20" FontWeight="SemiBold" TextWrapping="Wrap"/>
-                              <TextBlock Text="Selecione o executável (.exe) do jogo." Foreground="{StaticResource MutedBrush}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0"/>
-                            </StackPanel>
-                          </DockPanel>
                           <TextBlock x:Name="GameGpuExecutableText" Visibility="Collapsed" TextWrapping="Wrap" Margin="0,6,0,0" AutomationProperties.LiveSetting="Polite"/>
                           <TextBlock x:Name="GameGpuInstructions" Visibility="Collapsed" Foreground="{StaticResource MutedBrush}" FontSize="12" TextWrapping="Wrap" Margin="0,5,0,0"
                                      Text="Abra Configurações → Sistema → Tela → Gráficos (ou Configurações de elementos gráficos). Localize o jogo ou use Adicionar aplicativo da área de trabalho/Procurar e selecione o mesmo .exe. Abra as opções do jogo, selecione Alto desempenho, se disponível, e salve no Windows. Feche e reabra o jogo para testar."/>
-                          <WrapPanel Margin="0,6,0,0">
-                            <Button x:Name="OpenGameGraphicsButton" Content="Abrir configurações gráficas" Click="OpenGameGraphicsClicked" Style="{StaticResource SecondaryButton}" Margin="0,4,0,0" Visibility="Collapsed"/>
-                          </WrapPanel>
-                          <TextBlock x:Name="GameGpuFeedback" Visibility="Collapsed" Foreground="{StaticResource WarningBrush}" TextWrapping="Wrap" Margin="0,6,0,0" AutomationProperties.LiveSetting="Polite"/>
-                        </StackPanel>
-                      </Grid>
-                    </Border>
+                      <Button x:Name="OpenGameGraphicsButton" Content="Abrir configurações gráficas" Click="OpenGameGraphicsClicked" Style="{StaticResource SecondaryButton}" Margin="0,4,0,0" Visibility="Collapsed"/>
+                      <TextBlock x:Name="GameGpuFeedback" Visibility="Collapsed" Foreground="{StaticResource WarningBrush}" TextWrapping="Wrap" Margin="0,6,0,0" AutomationProperties.LiveSetting="Polite"/>
+                    </StackPanel>
                     <ListView x:Name="TweaksList" Background="Transparent" BorderThickness="0" Padding="0"
                               ItemsSource="{Binding Tweaks}" Tag="1" SizeChanged="TweaksGridSizeChanged"
                               ItemContainerStyle="{StaticResource TweakTileContainer}"

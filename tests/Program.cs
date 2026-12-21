@@ -407,6 +407,13 @@ static void CheckDiagnosisView(string root)
                 content.Measure(size);
                 content.Arrange(new System.Windows.Rect(size));
                 content.UpdateLayout();
+                var pair = view.QuickCards.Children.Cast<System.Windows.Controls.Border>().ToArray();
+                var turbo = view.TurboAction.TranslatePoint(new System.Windows.Point(), view.QuickCards);
+                var gpu = view.GameGpuAction.TranslatePoint(new System.Windows.Point(), view.QuickCards);
+                Assert(view.QuickCards.Columns == (size.Width == 640 ? 1 : 2) &&
+                    Math.Abs(pair[0].ActualWidth - pair[1].ActualWidth) <= 1 &&
+                    Math.Abs(pair[0].ActualHeight - pair[1].ActualHeight) <= 1 &&
+                    (size.Width == 640 ? gpu.Y > turbo.Y : Math.Abs(gpu.Y - turbo.Y) <= 1), "alinhamento Turbo e GPU");
                 Assert(view.AdjustmentsScroll.ScrollableWidth < 1 && view.TurboAction.ActualWidth > 0 &&
                     view.TurboFavorites.ActualWidth > 0, "Turbo responsivo");
                 view.MainTabs.SelectedItem = view.ProcessesTab;
