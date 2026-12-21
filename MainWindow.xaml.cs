@@ -81,8 +81,9 @@ public partial class MainWindow : Window
 
     public MainWindow() : this(null) { }
 
-    internal MainWindow(string? simulationDirectory)
+    internal MainWindow(string? simulationDirectory, IPowerPlans? plans = null)
     {
+        _plans = plans ?? new WindowsPlans();
         if (simulationDirectory != null)
         {
             _dataDir = simulationDirectory;

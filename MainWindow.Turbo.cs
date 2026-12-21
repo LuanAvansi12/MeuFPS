@@ -7,7 +7,7 @@ namespace MeuFPS;
 
 public partial class MainWindow
 {
-    private readonly WindowsPlans _plans = new();
+    private readonly IPowerPlans _plans;
     private TurboService _turbo = null!;
     private TurboOptions _options = new();
     private bool _turboBusy, _startupBusy;
@@ -50,7 +50,7 @@ public partial class MainWindow
         finally { ShowTurboState(); }
     }
 
-    internal void OpenTurboEditor(PowerPlan[] plans, Guid active)
+    private void OpenTurboEditor(PowerPlan[] plans, Guid active)
     {
         TurboPlan.ItemsSource = new[] { new PowerPlan(Guid.Empty, "Manter plano atual") }.Concat(plans).ToArray();
         TurboEnergy.Text = $"Atual: {plans.FirstOrDefault(x => x.Id == active)?.Name ?? "N/D"} · Planos de desempenho podem elevar consumo e temperatura.";

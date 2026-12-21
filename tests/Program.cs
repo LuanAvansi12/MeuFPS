@@ -1,5 +1,7 @@
 using MeuFPS;
 using Microsoft.Win32;
+using System.Windows.Threading;
+using System.Windows.Media;
 
 var root = Path.Combine(Path.GetTempPath(), "MeuFPS-restore-test-" + Guid.NewGuid().ToString("N"));
 Directory.CreateDirectory(root);
@@ -385,10 +387,12 @@ static void CheckDiagnosisView(string root)
     {
         try
         {
-            // Initialize resources only. Never run the dispatcher or show a window.
+            // Only dispatch in-memory WPF events. Never show a window.
             var app = new App();
             app.InitializeComponent();
-            var view = new MainWindow(root);
+            var plans = new TestPlans();
+            var initialPlan = plans.Current;
+            var view = new MainWindow(root, plans);
             var content = (System.Windows.FrameworkElement)view.Content;
             static void Click(System.Windows.Controls.Button button) =>
                 button.RaiseEvent(new System.Windows.RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
@@ -399,13 +403,60 @@ static void CheckDiagnosisView(string root)
                     if (VisibleLabel(System.Windows.Media.VisualTreeHelper.GetChild(node, i)) is string text) return text;
                 return null;
             }
-            var plan = new PowerPlan(Guid.NewGuid(), "Equilibrado");
-            view.OpenTurboEditor([plan], plan.Id);
+            void OpenFromButton(System.Windows.Size size)
+            {
+                void Layout()
+                {
+                    content.Measure(size);
+                    content.Arrange(new System.Windows.Rect(size));
+                    content.UpdateLayout();
+                }
+                Layout();
+                var button = view.TurboCustomize;
+                button.BringIntoView();
+                Layout();
+                var center = button.TranslatePoint(new(button.ActualWidth / 2, button.ActualHeight / 2), content);
+                System.Windows.DependencyObject? hit = null;
+                VisualTreeHelper.HitTest(content,
+                    node => node is System.Windows.UIElement element &&
+                        (element.Visibility != System.Windows.Visibility.Visible || !element.IsHitTestVisible)
+                        ? HitTestFilterBehavior.ContinueSkipSelfAndChildren : HitTestFilterBehavior.Continue,
+                    result => { hit = result.VisualHit; return HitTestResultBehavior.Stop; },
+                    new PointHitTestParameters(center));
+                Assert(button.IsEnabled && hit != null && (hit == button || button.IsAncestorOf(hit)), $"Personalizar acessível {size} {center} {hit} {button.IsEnabled}");
+                var frame = new DispatcherFrame();
+                var timeout = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
+                timeout.Tick += (_, _) => frame.Continue = false;
+                void Ready(object s, System.Windows.DependencyPropertyChangedEventArgs e)
+                {
+                    if (!view.MainSurface.IsEnabled) frame.Continue = false;
+                }
+                view.MainSurface.IsEnabledChanged += Ready;
+                timeout.Start();
+                try
+                {
+                    view.Dispatcher.Invoke(DispatcherPriority.Normal, new Action(() => Click(button)));
+                    if (view.MainSurface.IsEnabled) Dispatcher.PushFrame(frame);
+                }
+                finally { timeout.Stop(); view.MainSurface.IsEnabledChanged -= Ready; }
+                Layout();
+                var overlay = view.TurboEditor;
+                var panel = (System.Windows.FrameworkElement)overlay.Children[0];
+                var origin = panel.TranslatePoint(new(), content);
+                Assert(overlay.Visibility == System.Windows.Visibility.Visible && overlay.IsEnabled &&
+                    overlay.DataContext == view && overlay.Background is SolidColorBrush { Color.A: > 0 and < 255 } &&
+                    !view.MainSurface.IsEnabled && System.Windows.Controls.Panel.GetZIndex(overlay) > 0 &&
+                    Math.Abs(origin.X * 2 + panel.ActualWidth - content.ActualWidth) <= 2 &&
+                    Math.Abs(origin.Y * 2 + panel.ActualHeight - content.ActualHeight) <= 2, "modal centralizado e fundo bloqueado");
+            }
+            view.MainTabs.SelectedIndex = 0;
+            OpenFromButton(new(1024, 768));
             view.TurboFavorites.Text = "Teste";
             view.TurboPlan.SelectedIndex = 1;
             Click(view.TurboSave);
             var preferences = LocalState.Load<TurboOptions>(Path.Combine(root, "turbo-options.json"));
-            Assert(preferences?.Plan == plan.Id && preferences.Favorites == "Teste" && view.TurboStatus.Text == "Desativado", "salvar sem ativar");
+            Assert(preferences?.Plan == plans.Boost && preferences.Favorites == "Teste" && view.TurboStatus.Text == "Desativado" &&
+                plans.Current == initialPlan, "salvar sem ativar");
             Assert(view.MainTabs.Items.Count == 7, "sete abas");
             view.MainTabs.SelectedItem = view.DiagnosisTab;
             var findings = DiagnosticRuleEngine.Evaluate(new([], [], DiagnosticContext.Unknown, default, [],
@@ -419,7 +470,7 @@ static void CheckDiagnosisView(string root)
             foreach (var size in new[] { new System.Windows.Size(640, 600), new System.Windows.Size(1024, 768), new System.Windows.Size(1920, 1080) })
             {
                 view.MainTabs.SelectedIndex = 0;
-                view.OpenTurboEditor([plan], plan.Id);
+                OpenFromButton(size);
                 Assert(!view.MainSurface.IsEnabled && view.TurboFavorites.Text == "Teste" && view.TurboPlan.SelectedIndex == 1, "cancelamento preserva preferências");
                 Click(view.TurboReset);
                 Assert(view.TurboFavorites.Text == new TurboOptions().Favorites && view.TurboPlan.SelectedIndex == 0, "padrões");
@@ -430,7 +481,17 @@ static void CheckDiagnosisView(string root)
                 var save = view.TurboSave.TranslatePoint(new System.Windows.Point(), content);
                 Assert(view.TurboScroll.ScrollableWidth < 1 && view.TurboScroll.ActualHeight > 0 &&
                     save.X + view.TurboSave.ActualWidth <= size.Width && save.Y + view.TurboSave.ActualHeight <= size.Height, "modal responsivo");
-                Click(view.TurboCancel);
+                if (size.Width == 640) Click(view.TurboCancel);
+                else if (size.Width == 1024)
+                {
+                    var header = (System.Windows.Controls.DockPanel)((System.Windows.Controls.Grid)
+                        ((System.Windows.Controls.Border)view.TurboEditor.Children[0]).Child).Children[0];
+                    Click(header.Children.OfType<System.Windows.Controls.Button>().Single());
+                }
+                else view.TurboFavorites.RaiseEvent(new System.Windows.Input.KeyEventArgs(
+                    System.Windows.Input.Keyboard.PrimaryDevice, new TestSource(), 0, System.Windows.Input.Key.Escape)
+                    { RoutedEvent = System.Windows.Input.Keyboard.KeyDownEvent });
+                Assert(LocalState.Load<TurboOptions>(Path.Combine(root, "turbo-options.json")) == preferences, "descartar sem salvar");
                 Assert(view.MainSurface.IsEnabled && view.TurboEditor.Visibility == System.Windows.Visibility.Collapsed, "fechar modal");
                 var pair = view.QuickCards.Children.Cast<System.Windows.Controls.Border>().ToArray();
                 var turbo = view.TurboAction.TranslatePoint(new System.Windows.Point(), view.QuickCards);
@@ -556,6 +617,12 @@ static void CheckAnalysis()
 
 static void Assert(bool condition, string message) { if (!condition) throw new InvalidOperationException(message); }
 
+sealed class TestSource : System.Windows.PresentationSource
+{
+    public override Visual RootVisual { get; set; } = null!;
+    public override bool IsDisposed => false;
+    protected override CompositionTarget GetCompositionTargetCore() => null!;
+}
 sealed class TestPlans : IPowerPlans
 {
     public Guid Current = Guid.NewGuid(), Boost = Guid.NewGuid();
